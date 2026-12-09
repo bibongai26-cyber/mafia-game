@@ -16,6 +16,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#f4eedd;
 .lb.on{background:var(--gold);color:#241800;font-weight:700}
 #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
 #hud span{display:inline-block;background:rgba(5,8,20,.7);border:1px solid rgba(232,196,106,.4);padding:5px 16px;border-radius:99px;font-size:14px;font-weight:700;letter-spacing:.5px}
+#manb{position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;z-index:65;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:17px}
+#manual{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.78)}
+#manual .mbox{width:min(94vw,440px);max-height:84vh;overflow-y:auto;background:#121829;border:1px solid var(--gold);border-radius:16px;padding:14px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.6);touch-action:pan-y}
+#manual h2{margin:0 0 2px}#manual h3{margin:12px 0 4px;font-size:14px}
+#manual .mr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.5}
+#manual .mr img{width:54px;height:81px;border-radius:6px;flex:none}#manual .mr.off{opacity:.45}
+#manual .mx{position:sticky;top:0;float:right;padding:4px 12px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:#121829;color:var(--gold);font:600 13px 'Noto Sans KR',sans-serif}
 #snd{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:17px}
 #ui{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 .panel{pointer-events:auto;width:min(540px,100%);max-height:84vh;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(232,196,106,.38);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .35s ease}
@@ -79,7 +86,7 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 .dtop{display:flex;gap:10px;align-items:center}.dtop svg{flex:none}
 .dtxt{flex:1;min-width:0;font-size:13px;line-height:1.55}.dtxt p{margin:1px 0}
 .foldb{flex:none;align-self:flex-start;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 12px 'Noto Sans KR',sans-serif}
-#zoom{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#zoom{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #zoom canvas{width:min(78vw,52vh);height:auto;border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
 #zoom p{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#ccd;font-size:13px}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:99px;background:rgba(0,0,0,.85);border:1px solid var(--gold);font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;word-break:break-all}
@@ -90,6 +97,7 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 <div id="labels"></div>
 <div id="hud"></div>
 <button id="snd" aria-label="소리">🔊</button>
+<button id="manb" aria-label="직업 매뉴얼">📖</button>
 <div id="ui"></div>
 <div id="toast"></div>
 <script>/**
@@ -481,7 +489,7 @@ function hostTick(){if(!HS)return;let ch=false;const now=Date.now();
 function silView(g){const s=g.silenced;if(!s)return null;return s[0]==='p'?{k:'p',idx:+s.slice(1),name:HS.players[+s.slice(1)].name}:{k:'f',label:'바닥 카드 '+(+s.slice(1)+1)}}
 function viewFor(i){const g=HS.G,v={code:HS.code,phase:HS.phase,me:i,isHost:i===0,names:HS.players.map(p=>p.name),online:HS.players.map(p=>p.online)};
  if(HS.phase==='lobby'){v.cfg=HS.cfg;v.canStart=canStart();v.total=deckTotal();return v}
- v.gid=g.gid;v.N=g.N;v.F=g.F;
+ v.gid=g.gid;v.N=g.N;v.F=g.F;v.deckAll=g.deckRoles;
  if(HS.phase==='night'){const s=g.ns[i];v.stage=s.stage;v.doneCount=g.ns.filter(x=>x.stage==='done').length;v.myRole=hApp('p'+i);
   if(s.stage==='reveal')v.hasAction=!!actSpec(i);if(s.stage==='action')v.spec=actSpec(i);if(s.stage==='result')v.res=s.res}
  else if(HS.phase==='day'){v.remain=Math.max(0,g.endAt-Date.now());const dc={};g.roles.forEach(r=>dc[r]=(dc[r]||0)+1);v.deck=dc;v.silenced=silView(g);v.chat=g.chat;v.order=g.order;v.extMsg=g.extMsg;
@@ -718,6 +726,16 @@ function choose(items,n,title,cb,sub){PK={items,n,sel:[],cb};clearFx();items.for
  P(`<h3 style="margin-top:0">${title}</h3><p class=sub>${esc(sub||'카드를 탭하거나 아래에서 선택하세요.')}</p><div class=chips>${items.map(it=>`<button class=chip data-id="${esc(it.id)}" onclick="tap('${it.id}')"${ROLES[it.id]?` style="color:${TCOL[ROLES[it.id].t]}"`:''}>${esc(it.label)}</button>`).join('')}</div><button class="btn" id=ok disabled onclick="okPick()">확정</button>`)}
 function tap(id){if(!PK)return;const s=PK.sel,k=s.indexOf(id);if(k>=0)s.splice(k,1);else{if(s.length>=PK.n)s.shift();s.push(id)}sfx.tap();ALL.forEach(c=>c.sel=PK.sel.includes(c.id));document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',s.includes(b.dataset.id)));const ok=$('#ok');if(ok)ok.disabled=s.length!==PK.n}
 function okPick(){const p=PK;if(!p||p.sel.length!==p.n)return;PK=null;clearFx();p.cb(p.n===1?p.sel[0]:p.sel.slice())}
+
+/* ================= 직업 매뉴얼 (화면 왼쪽 위 📖) ================= */
+function openManual(){closeManual();const inGame=V&&V.phase!=='lobby'&&V.deckAll,set=inGame?new Set(V.deckAll):null;
+ const row=k=>{const R=ROLES[k];return`<div class="mr${set&&!set.has(k)?' off':''}"><img src="${thumb(k)}" onclick="zoomCard('${k}')"><div>${rcol(k)} <small style="color:${TCOL[R.t]}">${TEAM[R.t]}</small><br>${R.d}<br><span style="color:#e8c46a">승리: ${R.w}</span></div></div>`};
+ const keys=set?[...ROLE_KEYS.filter(k=>set.has(k)),...ROLE_KEYS.filter(k=>!set.has(k))]:ROLE_KEYS;
+ document.body.insertAdjacentHTML('beforeend',`<div id="manual" onclick="if(event.target===this)closeManual()"><div class="mbox"><button class="mx" onclick="closeManual()">닫기 ✕</button><h2>📖 직업 매뉴얼</h2><p class=sub style="margin:0">${set?'이번 판에 들어간 직업이 먼저 나오고, 빠진 직업은 흐리게 보입니다.':'카드 그림을 탭하면 크게 볼 수 있어요.'}</p>
+ <h3>진영 및 승리 조건</h3><p style="margin:0;font-size:13px;line-height:1.6"><b style="color:${TCOL.mafia}">마피아 팀</b> 마피아 팀원이 플레이어 중에 있고, 마피아 팀 외 다른 사람이 처형되거나 아무도 처형되지 않으면 승리<br><b style="color:${TCOL.citizen}">시민 팀</b> 마피아 팀원을 처형하면 승리<br><b style="color:${TCOL.solo}">중립 팀</b> 각자의 조건 달성 시 승리<br><span class=sub>※ 승패는 밤이 끝난 뒤 최종적으로 들고 있는 카드 기준 · 동점이면 처형 없음</span></p>
+ <h3>직업</h3>${keys.map(row).join('')}</div></div>`)}
+function closeManual(){const e=$('#manual');if(e)e.remove()}
+$('#manb').onclick=()=>{if($('#manual'))closeManual();else{sfx.tap();openManual()}};
 
 /* ================= 시작 ================= */
 function boot(){onResize();CAM.cur={...CAM.tgt};menu();requestAnimationFrame(loop)}

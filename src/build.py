@@ -30,7 +30,7 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 .dtop{display:flex;gap:10px;align-items:center}.dtop svg{flex:none}
 .dtxt{flex:1;min-width:0;font-size:13px;line-height:1.55}.dtxt p{margin:1px 0}
 .foldb{flex:none;align-self:flex-start;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 12px 'Noto Sans KR',sans-serif}
-#zoom{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#zoom{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #zoom canvas{width:min(78vw,52vh);height:auto;border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
 #zoom p{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#ccd;font-size:13px}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:99px;background:rgba(0,0,0,.85);border:1px solid var(--gold);font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;word-break:break-all}

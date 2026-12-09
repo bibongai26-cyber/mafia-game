@@ -166,7 +166,7 @@ function hostTick(){if(!HS)return;let ch=false;const now=Date.now();
 function silView(g){const s=g.silenced;if(!s)return null;return s[0]==='p'?{k:'p',idx:+s.slice(1),name:HS.players[+s.slice(1)].name}:{k:'f',label:'바닥 카드 '+(+s.slice(1)+1)}}
 function viewFor(i){const g=HS.G,v={code:HS.code,phase:HS.phase,me:i,isHost:i===0,names:HS.players.map(p=>p.name),online:HS.players.map(p=>p.online)};
  if(HS.phase==='lobby'){v.cfg=HS.cfg;v.canStart=canStart();v.total=deckTotal();return v}
- v.gid=g.gid;v.N=g.N;v.F=g.F;
+ v.gid=g.gid;v.N=g.N;v.F=g.F;v.deckAll=g.deckRoles;
  if(HS.phase==='night'){const s=g.ns[i];v.stage=s.stage;v.doneCount=g.ns.filter(x=>x.stage==='done').length;v.myRole=hApp('p'+i);
   if(s.stage==='reveal')v.hasAction=!!actSpec(i);if(s.stage==='action')v.spec=actSpec(i);if(s.stage==='result')v.res=s.res}
  else if(HS.phase==='day'){v.remain=Math.max(0,g.endAt-Date.now());const dc={};g.roles.forEach(r=>dc[r]=(dc[r]||0)+1);v.deck=dc;v.silenced=silView(g);v.chat=g.chat;v.order=g.order;v.extMsg=g.extMsg;
@@ -403,6 +403,16 @@ function choose(items,n,title,cb,sub){PK={items,n,sel:[],cb};clearFx();items.for
  P(`<h3 style="margin-top:0">${title}</h3><p class=sub>${esc(sub||'카드를 탭하거나 아래에서 선택하세요.')}</p><div class=chips>${items.map(it=>`<button class=chip data-id="${esc(it.id)}" onclick="tap('${it.id}')"${ROLES[it.id]?` style="color:${TCOL[ROLES[it.id].t]}"`:''}>${esc(it.label)}</button>`).join('')}</div><button class="btn" id=ok disabled onclick="okPick()">확정</button>`)}
 function tap(id){if(!PK)return;const s=PK.sel,k=s.indexOf(id);if(k>=0)s.splice(k,1);else{if(s.length>=PK.n)s.shift();s.push(id)}sfx.tap();ALL.forEach(c=>c.sel=PK.sel.includes(c.id));document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',s.includes(b.dataset.id)));const ok=$('#ok');if(ok)ok.disabled=s.length!==PK.n}
 function okPick(){const p=PK;if(!p||p.sel.length!==p.n)return;PK=null;clearFx();p.cb(p.n===1?p.sel[0]:p.sel.slice())}
+
+/* ================= 직업 매뉴얼 (화면 왼쪽 위 📖) ================= */
+function openManual(){closeManual();const inGame=V&&V.phase!=='lobby'&&V.deckAll,set=inGame?new Set(V.deckAll):null;
+ const row=k=>{const R=ROLES[k];return`<div class="mr${set&&!set.has(k)?' off':''}"><img src="${thumb(k)}" onclick="zoomCard('${k}')"><div>${rcol(k)} <small style="color:${TCOL[R.t]}">${TEAM[R.t]}</small><br>${R.d}<br><span style="color:#e8c46a">승리: ${R.w}</span></div></div>`};
+ const keys=set?[...ROLE_KEYS.filter(k=>set.has(k)),...ROLE_KEYS.filter(k=>!set.has(k))]:ROLE_KEYS;
+ document.body.insertAdjacentHTML('beforeend',`<div id="manual" onclick="if(event.target===this)closeManual()"><div class="mbox"><button class="mx" onclick="closeManual()">닫기 ✕</button><h2>📖 직업 매뉴얼</h2><p class=sub style="margin:0">${set?'이번 판에 들어간 직업이 먼저 나오고, 빠진 직업은 흐리게 보입니다.':'카드 그림을 탭하면 크게 볼 수 있어요.'}</p>
+ <h3>진영 및 승리 조건</h3><p style="margin:0;font-size:13px;line-height:1.6"><b style="color:${TCOL.mafia}">마피아 팀</b> 마피아 팀원이 플레이어 중에 있고, 마피아 팀 외 다른 사람이 처형되거나 아무도 처형되지 않으면 승리<br><b style="color:${TCOL.citizen}">시민 팀</b> 마피아 팀원을 처형하면 승리<br><b style="color:${TCOL.solo}">중립 팀</b> 각자의 조건 달성 시 승리<br><span class=sub>※ 승패는 밤이 끝난 뒤 최종적으로 들고 있는 카드 기준 · 동점이면 처형 없음</span></p>
+ <h3>직업</h3>${keys.map(row).join('')}</div></div>`)}
+function closeManual(){const e=$('#manual');if(e)e.remove()}
+$('#manb').onclick=()=>{if($('#manual'))closeManual();else{sfx.tap();openManual()}};
 
 /* ================= 시작 ================= */
 function boot(){onResize();CAM.cur={...CAM.tgt};menu();requestAnimationFrame(loop)}
