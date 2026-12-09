@@ -11,34 +11,58 @@ peerjs=open(base+'lib/peerjs.min.js',encoding='utf-8').read()
 tag='<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
 head=head.replace(tag,'<script>'+three+'</script>\n<script>'+peerjs+'</script>')
 head=head.replace("const a=2*Math.PI*i/G.N;","const a=2*Math.PI*((i-G.me+G.N)%G.N)/G.N;")
-css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.07);color:#fff;font:500 16px 'Noto Sans KR',sans-serif;width:100%;user-select:text;-webkit-user-select:text}
+css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.07);color:#fff;font:500 17px 'Noto Sans KR',sans-serif;width:100%;user-select:text;-webkit-user-select:text}
 .vt{text-align:center;font-weight:700;color:var(--gold);margin:0 0 6px}
 .codebox{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-radius:14px;background:rgba(232,196,106,.14);border:1px solid var(--gold);margin:6px 0}
-.codebox b{font:400 34px 'Black Han Sans',sans-serif;letter-spacing:6px;color:#fff3cf}
-.note{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,80,100,.12);border:1px solid rgba(255,107,129,.5);font-size:13px;line-height:1.55}
-#chatlog{max-height:110px;overflow-y:auto;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.28);font-size:13px;touch-action:pan-y}
+.codebox b{font:400 35px 'Black Han Sans',sans-serif;letter-spacing:6px;color:#fff3cf}
+.note{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,80,100,.12);border:1px solid rgba(255,107,129,.5);font-size:14px;line-height:1.55}
+#chatlog{max-height:110px;overflow-y:auto;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.28);font-size:14px;touch-action:pan-y}
 .cm{margin:2px 0;word-break:break-all}.cm b{color:var(--gold);margin-right:4px}
-.banner{text-align:center;margin:10px 0 4px;padding:12px 8px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));font:400 16px 'Black Han Sans',sans-serif;letter-spacing:1px}
-.banner span{display:block;margin-top:6px;font-size:22px}
+.banner{text-align:center;margin:10px 0 4px;padding:12px 8px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));font:400 17px 'Black Han Sans',sans-serif;letter-spacing:1px}
+.banner span{display:block;margin-top:6px;font-size:23px}
 .stp button:disabled{opacity:.3}
 .res em{display:inline}
 #npick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#121829;border:1px solid var(--gold);border-radius:16px;padding:14px;width:min(92vw,360px);max-height:80vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 #npick .chip img{width:20px;height:30px;vertical-align:middle;margin-right:4px;border-radius:3px}
 .lb .nt{display:block;text-align:center;margin-top:2px}.lb .nt img{width:16px;height:24px;margin:0 1px;border-radius:2px;vertical-align:middle}
 #extbox{margin:6px 0}
-.panel.dayp{max-height:52vh;position:relative}.panel.dayp.fold>*:not(.dtop){display:none}
-.dtop{display:flex;gap:10px;align-items:center}.dtop svg{flex:none}
-.dtxt{flex:1;min-width:0;font-size:13px;line-height:1.55}.dtxt p{margin:1px 0}
-.foldb{flex:none;align-self:flex-start;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 12px 'Noto Sans KR',sans-serif}
+.dtop{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;align-items:center}
+.dtxt{flex:1 1 150px;min-width:0;font-size:14px;line-height:1.5}.dtxt p{margin:2px 0 6px}
+.side{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 46px);z-index:20;pointer-events:auto;transition:transform .28s ease}
+.side .sb{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(232,196,106,.38);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:12px;overscroll-behavior:contain}
+.lp{left:0;width:min(360px,calc(50vw - 6px))}.lp.fold{width:auto}
+.lp .sb{border-left:0;border-radius:0 18px 18px 0;max-height:calc(100vh - 70px);max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.lp.fold .sb{padding:10px 8px}
+.lp.fold .lfull,.lp:not(.fold) .lmini{display:none}
+.lmini{display:flex;flex-direction:column;align-items:center;gap:6px;width:100px;cursor:pointer}
+.mdeck{font-size:14px;line-height:1.45;text-align:center;word-break:keep-all}
+.hb{flex:none;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 13px 'Noto Sans KR',sans-serif;white-space:nowrap}
+.lhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.tabs{display:flex;gap:4px;flex:1;min-width:0}
+.tab{flex:1;min-width:0;padding:7px 2px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.06);color:#ddd;font:600 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab.on{background:var(--gold);color:#241800;border-color:var(--gold)}
+.side .rl{gap:8px;padding:8px 0}.side .rl img{width:40px;height:60px}
+.rp{right:0;bottom:calc(10px + env(safe-area-inset-bottom));width:min(360px,calc(50vw - 6px))}
+.rp.fold{transform:translateX(100%)}
+.rp .sb{height:100%;display:flex;flex-direction:column;border-right:0;border-radius:18px 0 0 18px}
+.rp:not(.fold) .rh{display:none}
+.rh{position:absolute;left:-46px;top:38%;width:46px;height:66px;padding:0;border-radius:14px 0 0 14px;border:1px solid var(--gold);border-right:0;background:rgba(10,14,32,.92);color:#fff;font-size:23px;display:flex;align-items:center;justify-content:center;box-shadow:-4px 4px 14px rgba(0,0,0,.4)}
+.rh b{position:absolute;top:-8px;left:-8px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#ff4d6d;color:#fff;font:700 13px/22px 'Noto Sans KR',sans-serif;text-align:center}
+.rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--gold);font-size:16px}
+.rp #chatlog{flex:1;max-height:none;min-height:60px}
+.cinrow{display:flex;gap:6px;margin-top:8px}.cinrow .in{flex:1;min-width:0;padding:10px}
+.cinrow .btn{margin-top:0;width:auto;padding:10px 12px;flex:none}
+#big10{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;pointer-events:none;font-family:'Black Han Sans',sans-serif;font-size:min(46vw,62vh);line-height:1;letter-spacing:-.02em;white-space:nowrap;color:#ff5a6a;background:radial-gradient(ellipse at center,rgba(40,0,8,.55),rgba(0,0,0,0) 70%);text-shadow:0 0 40px rgba(255,40,70,.85),0 8px 30px #000;animation:b10 2.5s ease forwards}
+@keyframes b10{0%{opacity:0;transform:scale(1.5)}15%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(.92)}}
 #zoom{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #zoom canvas{width:min(78vw,52vh);height:auto;border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
-#zoom p{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#ccd;font-size:13px}
-#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:99px;background:rgba(0,0,0,.85);border:1px solid var(--gold);font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;word-break:break-all}
+#zoom p{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#ccd;font-size:14px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:99px;background:rgba(0,0,0,.85);border:1px solid var(--gold);font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;word-break:break-all}
 </style>"""
 head=head.replace('</style>',css,1)
 old_tap="if(hit&&PK){const id=hit.object.userData.cid;if(PK.items.some(i=>i.id===id))tap(id)}"
 assert old_tap in head
-head=head.replace(old_tap,"if(hit){const id=hit.object.userData.cid;if(PK&&PK.items.some(i=>i.id===id))tap(id);else if(window.cardTap)cardTap(id)}")
+head=head.replace(old_tap,"const id=hit?hit.object.userData.cid:(window.nearCard&&nearCard(e.clientX,e.clientY));if(id){if(PK&&PK.items.some(i=>i.id===id))tap(id);else if(window.cardTap)cardTap(id)}")
 head=head.replace('<div id="ui"></div>','<div id="ui"></div>\n<div id="toast"></div>')
 head=head.replace('<title>한밤중의 마피아 3D</title>','<title>한밤중의 마피아 3D 온라인</title>')
 head=head.replace('한밤중의 마피아 3D 카드 에디션. 3D 테이블 위에 놓인 일러스트 카드로 즐기는 한 기기 돌려가며 하는 마피아(소셜 추리) 게임입니다.','한밤중의 마피아 3D 온라인. 방 코드로 가족·친구가 각자 폰으로 접속해 함께 즐기는 3D 카드 마피아(소셜 추리) 게임입니다.')
