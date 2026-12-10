@@ -43,8 +43,17 @@ async def main():
             await h.evaluate("randDeck()");await h.wait_for_timeout(100)
             r=await h.evaluate("(()=>{const c=V.cfg,d=c.deck,N=V.names.length,t=Object.values(d).reduce((a,b)=>a+b,0);return [c.F,t===N+c.F&&Object.values(d).every(x=>x<=1),d.mafia+d.censor,d.madman+d.stalker+d.sorcerer,V.canStart,c.min,c.voteSec,c.waitSec]})()")
             Fs.add(r[0])
-            if not(2<=r[0]<=4 and r[1] and r[2]==1 and r[3]==1 and r[4] and r[5:]==[7,45,15]): bad+=1;print('rand bad',r)
+            if not(2<=r[0]<=4 and r[1] and r[2]==1 and 0<=r[3]<=2 and r[4] and r[5:]==[7,45,15]): bad+=1;print('rand bad',r)
         ok(bad==0 and Fs=={2,3,4},'랜덤 구성 30회 규칙 통과, 바닥 '+str(sorted(Fs)))
+        # 랜덤 구성: 인원 3~5명 × 바닥 2~4장 전체 조합에서 전체 카드 수별 규칙 (cfg 메시지를 가로채 검사)
+        rr=await h.evaluate("""(()=>{const o=send,bad=[],seen={};let msg;send=m=>{msg=m};const realV=V,names=V.names;
+          for(const N of [3,4,5]){V={...realV,names:[...Array(N).keys()].map(String)};for(let k=0;k<400;k++){randDeck();const d=msg.deck,F=msg.F,T=N+F,tot=Object.values(d).reduce((a,b)=>a+b,0),
+            mf=d.mafia+d.censor,ne=d.madman+d.stalker+d.sorcerer,ci=tot-mf-ne,all1=Object.values(d).every(x=>x<=1);
+            const lim={5:[0,1],6:[1,1],7:[1,2],8:[1,2]}[T];let ok=tot===T&&all1&&mf===1&&F>=2&&F<=4;
+            if(T===9)ok=ok&&ci+ne===8; else ok=ok&&ne>=lim[0]&&ne<=lim[1];
+            (seen[T]=seen[T]||new Set()).add(ne);if(!ok)bad.push([N,F,JSON.stringify(d)])}}
+          send=o;V=realV;return {bad:bad.slice(0,3),n:bad.length,seen:Object.fromEntries(Object.entries(seen).map(([k,v])=>[k,[...v].sort()]))}})()""")
+        print('rand T',rr['seen']);ok(rr['n']==0,'랜덤: 전체 5~9장 진영별 장수 규칙(모두 1장씩) '+str(rr['bad']))
         await h.screenshot(path=OUT+MODE+'_lobby.png')
         await h.evaluate("cfgSet({F:3,min:5,voteSec:60,waitSec:10});send({t:'cfg',deck:autoDeck(6)})");await h.wait_for_timeout(400)
         await h.evaluate("send({t:'start'})");await h.wait_for_timeout(500)
@@ -163,7 +172,7 @@ async def main():
         for p in [h,c1]: await p.evaluate("send({t:'extvote',yes:true})")
         await h.wait_for_timeout(700);rem=await h.evaluate("__dbg.HS.G.endAt-Date.now()");print('rem',rem,await h.evaluate("JSON.stringify([__dbg.HS.G.ext,__dbg.HS.G.extMsg])"));ok(rem>230000 and '만장일치' in await h.evaluate('V.extMsg.text'),'만장일치 연장 성공 (+2분)')
         # 설정
-        await h.click('#setb');await h.wait_for_timeout(300);ok(await h.evaluate("!!$('#setp') && document.querySelectorAll('#setp .srow').length===7 && document.querySelectorAll('#setp .seg').length===2 && !$('#setp .sub') && document.querySelectorAll('#setp small').length===1 && !$('#snd')"),'설정 창(세부 항목)')
+        await h.click('#setb');await h.wait_for_timeout(300);ok(await h.evaluate("!!$('#setp') && document.querySelectorAll('#setp .srow').length===6 && document.querySelectorAll('#setp .seg').length===2 && !$('#setp .sub') && !$('#setp small') && !$('#snd')"),'설정 창(세부 항목)')
         await h.screenshot(path=OUT+MODE+'_settings.png')
         f0=await h.evaluate("parseFloat(getComputedStyle($('#dtop')).fontSize)");await h.evaluate("document.querySelectorAll('#setp .seg')[1].querySelectorAll('button')[3].click()");await h.wait_for_timeout(300)
         f1=await h.evaluate("parseFloat(getComputedStyle($('#dtop')).fontSize)");ok(f1>f0*1.2,f'글자 크기 설정 적용 {f0}->{f1}');await h.evaluate("document.querySelectorAll('#setp .seg')[1].querySelectorAll('button')[1].click()")
