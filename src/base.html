@@ -16,13 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#f4eedd;
 .lb.on{background:var(--gold);color:#241800;font-weight:700}
 #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
 #hud span{display:inline-block;background:rgba(5,8,20,.7);border:1px solid rgba(232,196,106,.4);padding:5px 16px;border-radius:99px;font-size:15px;font-weight:700;letter-spacing:.5px}
-#manb{position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;z-index:65;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:18px}
-#manual{position:fixed;inset:0;z-index:66;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.78)}
-#manual .mbox{width:min(94vw,440px);max-height:84vh;overflow-y:auto;background:#121829;border:1px solid var(--gold);border-radius:16px;padding:14px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.6);touch-action:pan-y}
-#manual h2{margin:0 0 2px}#manual h3{margin:12px 0 4px;font-size:15px}
-#manual .mr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.5}
-#manual .mr img{width:54px;height:81px;border-radius:6px;flex:none}#manual .mr.off{opacity:.45}
-#manual .mx{position:sticky;top:0;float:right;padding:4px 12px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:#121829;color:var(--gold);font:600 14px 'Noto Sans KR',sans-serif}
+#setb{position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;z-index:65;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:18px}
 #snd{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:18px}
 #ui{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 .panel{pointer-events:auto;width:min(540px,100%);max-height:84vh;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(232,196,106,.38);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .35s ease}
@@ -74,7 +68,7 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 <div id="labels"></div>
 <div id="hud"></div>
 <button id="snd" aria-label="소리">🔊</button>
-<button id="manb" aria-label="직업 매뉴얼">📖</button>
+<button id="setb" aria-label="설정">⚙️</button>
 <div id="ui"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -106,7 +100,7 @@ function hud(t){HUD.innerHTML=t?`<span>${t}</span>`:''}
 
 /* ================= 사운드 ================= */
 let AC=null,MUTE=false;
-function snd(f,d=.12,t='sine',v=.07,f2){if(MUTE)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
+function snd(f,d=.12,t='sine',v=.07,f2){if(MUTE||window.VOL===0)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v*(window.VOL||1),n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
 const sfx={tap:()=>snd(660,.08,'triangle'),flip:()=>snd(280,.16,'square',.035,640),deal:()=>snd(230,.09,'triangle',.06,130),tick:()=>snd(1000,.05,'square',.035),bell:()=>{snd(880,.9,'sine',.1);snd(1320,.7,'sine',.05)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.35,'triangle',.08),i*140))};
 $('#snd').onclick=()=>{MUTE=!MUTE;$('#snd').textContent=MUTE?'🔇':'🔊'};
 
