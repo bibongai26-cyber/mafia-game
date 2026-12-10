@@ -46,8 +46,8 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 .hb{flex:none;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 13px 'Noto Sans KR',sans-serif;white-space:nowrap}
 .lhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .tabs{display:flex;gap:4px;flex:1;min-width:0}
-.tab{flex:1;min-width:0;padding:7px 2px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.06);color:#ddd;font:600 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tab.on{background:var(--gold);color:#241800;border-color:var(--gold)}
+button.tab{flex:1;min-width:0;padding:7px 2px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.06);color:#ddd;font:600 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.tab.on{background:var(--gold);color:#241800;border-color:var(--gold)}
 .rp{right:0;bottom:calc(10px + env(safe-area-inset-bottom));width:min(360px,calc(50vw - 6px))}
 .rp.fold{transform:translateX(100%)}
 .rp .sb{height:100%;display:flex;flex-direction:column;border-right:0;border-radius:18px 0 0 18px}

@@ -89,8 +89,8 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 .hb{flex:none;padding:6px 10px;border-radius:99px;border:1px solid rgba(232,196,106,.5);background:rgba(5,8,20,.85);color:var(--gold);font:600 calc(13px*var(--fz,1)) 'Noto Sans KR',sans-serif;white-space:nowrap}
 .lhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
 .tabs{display:flex;gap:4px;flex:1;min-width:0}
-.tab{flex:1;min-width:0;padding:7px 2px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.06);color:#ddd;font:600 calc(14px*var(--fz,1)) 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tab.on{background:var(--gold);color:#241800;border-color:var(--gold)}
+button.tab{flex:1;min-width:0;padding:7px 2px;border-radius:10px;border:1px solid rgba(232,196,106,.35);background:rgba(255,255,255,.06);color:#ddd;font:600 calc(14px*var(--fz,1)) 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button.tab.on{background:var(--gold);color:#241800;border-color:var(--gold)}
 .rp{right:0;bottom:calc(10px + env(safe-area-inset-bottom));width:min(360px,calc(50vw - 6px))}
 .rp.fold{transform:translateX(100%)}
 .rp .sb{height:100%;display:flex;flex-direction:column;border-right:0;border-radius:18px 0 0 18px}
@@ -453,7 +453,7 @@ function detChoices(my){const g=HS.G;let ch=setR().filter(k=>!['mafia','censor',
 function actSpec(i){const g=HS.G,id='p'+i,r=hApp(id),my=g.hold[id];
  const pIt=ex=>HS.players.map((p,j)=>({id:'p'+j,label:p.name+(j===i?' (나)':'')})).filter(o=>o.id!==ex),fIt=()=>Array.from({length:g.F},(_,j)=>({id:'f'+j,label:'바닥 '+(j+1)}));
  if(r==='mafia')return{kind:'peek',title:'👁 바닥 카드 엿보기',sub:'확인할 바닥 카드를 고르세요. (카드를 탭해도 됩니다)',items:fIt(),n:1};
- if(r==='censor')return{kind:'censor',title:'🤫 검열 대상 지목',sub:'플레이어(자신 포함)나 바닥 카드를 지목하세요. 지목된 플레이어는 낮 토론 중 말할 수 없고 글(채팅)로만 소통해야 합니다. 지목하지 않아도 됩니다.',items:[...pIt(),...fIt(),{id:'none',label:'지목 안 함 (패스)'}],n:1};
+ if(r==='censor')return{kind:'censor',title:'🤫 검열 대상 지목',sub:'플레이어(자신 포함)를 지목하세요. 지목된 플레이어는 낮 토론 중 말할 수 없고 글(채팅)로만 소통해야 합니다. 지목하지 않아도 됩니다.',items:[...pIt(),{id:'none',label:'지목 안 함 (패스)'}],n:1};
  if(r==='police')return{kind:'police',title:'🔍 조사할 플레이어',sub:'정체를 조사할 플레이어를 고르세요.',items:pIt(id),n:1};
  if(r==='medium')return{kind:'medium',title:'🔮 조사할 바닥 카드',sub:'확인할 바닥 카드를 고르세요.',items:fIt(),n:1};
  if(r==='detective'){const ch=detChoices(my);return ch.length?{kind:'det',title:'🕵️ 추적할 직업',sub:'위치를 알고 싶은 직업을 고르세요.',items:ch.map(k=>({id:k,label:ROLES[k].n})),n:1}:{kind:'nodet',title:'🕵️ 탐정',sub:'조사할 수 있는 연계 직업이 이번 판에 존재하지 않습니다.',items:[],n:0}}
@@ -713,7 +713,7 @@ function miniDeck(v){const s=v.silenced;return ROLE_KEYS.filter(k=>v.deck[k]).ma
 function manualHtml(v){const set=v&&v.deckAll?new Set(v.deckAll):null,keys=set?[...ROLE_KEYS.filter(k=>set.has(k)),...ROLE_KEYS.filter(k=>!set.has(k))]:ROLE_KEYS;
  return`<p class=sub style="margin:0">이번 판 직업이 먼저 나오고 빠진 직업은 흐리게 보입니다. 그림을 탭하면 크게 볼 수 있어요.</p>
  <h3>진영 및 승리 조건</h3><p style="margin:0;font-size:calc(14px*var(--fz,1));line-height:1.6"><b style="color:${TCOL.mafia}">마피아 팀</b> 마피아 팀원이 플레이어 중에 있고, 마피아 팀 외 다른 사람이 처형되거나 아무도 처형되지 않으면 승리<br><b style="color:${TCOL.citizen}">시민 팀</b> 마피아 팀원을 처형하면 승리<br><b style="color:${TCOL.solo}">중립 팀</b> 각자의 조건 달성 시 승리<br><span class=sub>※ 승패는 밤이 끝난 뒤 최종적으로 들고 있는 카드 기준 · 동점이면 처형 없음</span></p>
- <h3>직업</h3>${keys.map(k=>{const R=ROLES[k];return`<div class="mr${set&&!set.has(k)?' off':''}"><img src="${thumb(k)}" onclick="zoomCard('${k}')"><div>${rcol(k)} <small style="color:${TCOL[R.t]}">${TEAM[R.t]}</small><br>${R.d}<br><span style="color:#e8c46a">승리: ${R.w}</span></div></div>`}).join('')}`}
+ <h3>직업</h3>${keys.map(k=>{const R=ROLES[k];return`<div class="mr${set&&!set.has(k)?' off':''}"><img src="${thumb(k)}" onclick="zoomCard('${k}')"><div>${rcol(k)} <small style="color:${TCOL[R.t]}">${TEAM[R.t]}</small><br>${R.d}</div></div>`}).join('')}`}
 function dayInfo(v){let h='';const s=v.silenced;
  if(s&&s.k==='p')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 검열 저주]</b> 발생!<br>📢 <b>${esc(s.name)}</b> 님은 밤사이 검열관에게 지목당했습니다.${s.idx===v.me?' <b>(바로 당신입니다!)</b>':''}<br>⚠️ 낮 토론 중 <b style="color:${TCOL.mafia}">직접 말할 수 없으며, 오직 글(채팅)으로만</b> 의사 전달이 가능합니다!</div>`;
  else if(s&&s.k==='f')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 저주]</b>가 [${esc(s.label)}] 카드를 향해 허공으로 흩어졌습니다.</div>`;
@@ -828,7 +828,7 @@ function finalPanel(v){const res=v.res,ex=res.ex==='none'?-1:+res.ex.slice(1);hu
 let PK=null;
 function choose(items,n,title,cb,sub){PK={items,n,sel:[],cb};clearFx();items.forEach(it=>{if(C[it.id]){C[it.id].glow=1;C[it.id].gcol=0xffd36a}});
  P(`<h3 style="margin-top:0">${title}</h3><p class=sub>${esc(sub||'카드를 탭하거나 아래에서 선택하세요.')}</p><div class=chips>${items.map(it=>`<button class=chip data-id="${esc(it.id)}" onclick="tap('${it.id}')"${ROLES[it.id]?` style="color:${TCOL[ROLES[it.id].t]}"`:''}>${esc(it.label)}</button>`).join('')}</div><button class="btn" id=ok disabled onclick="okPick()">확정</button>`)}
-function tap(id){if(!PK)return;const s=PK.sel,k=s.indexOf(id);if(k>=0)s.splice(k,1);else{if(s.length>=PK.n)s.shift();s.push(id)}sfx.tap();ALL.forEach(c=>c.sel=PK.sel.includes(c.id));document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',s.includes(b.dataset.id)));const ok=$('#ok');if(ok)ok.disabled=s.length!==PK.n}
+function tap(id){if(!PK||!PK.items.some(it=>it.id===id))return;const s=PK.sel,k=s.indexOf(id);if(k>=0)s.splice(k,1);else{if(s.length>=PK.n)s.shift();s.push(id)}sfx.tap();ALL.forEach(c=>c.sel=PK.sel.includes(c.id));document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',s.includes(b.dataset.id)));const ok=$('#ok');if(ok)ok.disabled=s.length!==PK.n}
 function okPick(){const p=PK;if(!p||p.sel.length!==p.n)return;PK=null;clearFx();p.cb(p.n===1?p.sel[0]:p.sel.slice())}
 
 /* ================= 설정 (화면 왼쪽 위 ⚙️, 이 기기에만 저장) ================= */

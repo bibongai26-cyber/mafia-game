@@ -1,4 +1,4 @@
-import asyncio, sys, json
+import asyncio, sys, json, os
 MODE=sys.argv[1] if len(sys.argv)>1 else 'tablet'
 from playwright.async_api import async_playwright
 URL='http://127.0.0.1:8080/index.html?peerhost=127.0.0.1&peerport=9000'
@@ -9,7 +9,7 @@ def ok(c,msg):
     if not c: fails.append(msg)
 
 async def mk(br,name):
-    ctx=await br.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
+    ctx=await br.new_context(viewport={'width':int(os.environ.get('VW',390)),'height':int(os.environ.get('VH',844))},device_scale_factor=2,is_mobile=True,has_touch=True)
     await ctx.add_init_script("localStorage.setItem('hbm-set',JSON.stringify({ui:'%s',askLeave:false}))"%MODE)
     p=await ctx.new_page()
     p.on('pageerror',lambda e:fails.append(name+' pageerror '+str(e)) or print('ERR',name,e))
@@ -96,6 +96,9 @@ async def main():
         # 낮: 영매 후보 카드 확대
         x,y=await screen_xy(h,'ma');await h.mouse.click(x,y);await h.wait_for_timeout(400)
         ok(await h.evaluate("!!document.querySelector('#zoom')"),'낮: 영매 후보 카드 탭 → 확대');await h.evaluate('closeZoom()')
+        # 검열관 행동 목록에 바닥 카드가 없어야 함 / 태블릿 패널 글씨 줄바꿈
+        ok(await h.evaluate("(()=>{const g=__dbg.HS.G;const i=g.roles?0:0;const saved=g.hold;let okAll=true;for(let k=0;k<g.N;k++){const o=g.hold['p'+k];g.hold['p'+k]='censor';const sp=__dbg.actSpec(k);g.hold['p'+k]=o;if(!sp||sp.items.some(x=>x.id[0]==='f')||!sp.items.some(x=>x.id==='none'))okAll=false}return okAll})()"),'검열관: 바닥 카드 선택 불가')
+        ok(await h.evaluate("getComputedStyle(document.body).whiteSpace!=='nowrap'"),'본문 글씨 줄바꿈 가능(body.tab 스타일 누출 없음)')
         # 화면 모드 전환해도 낮 남은 시간 유지 (이전 버그: 전환 때마다 처음 값으로 되돌아감)
         await h.wait_for_timeout(3000)
         d0=await h.evaluate("DAYEND-Date.now()");other='tablet' if MODE=='phone' else 'phone'
