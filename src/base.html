@@ -17,7 +17,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:#f4eedd;
 #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;text-align:center;pointer-events:none}
 #hud span{display:inline-block;background:rgba(5,8,20,.7);border:1px solid rgba(232,196,106,.4);padding:5px 16px;border-radius:99px;font-size:15px;font-weight:700;letter-spacing:.5px}
 #setb{position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;z-index:65;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:18px}
-#snd{position:fixed;top:max(8px,env(safe-area-inset-top));right:10px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,196,106,.4);background:rgba(5,8,20,.7);color:#fff;font-size:18px}
 #ui{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none}
 .panel{pointer-events:auto;width:min(540px,100%);max-height:84vh;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(232,196,106,.38);border-bottom:0;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .35s ease}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
@@ -67,7 +66,7 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 <canvas id="gl"></canvas>
 <div id="labels"></div>
 <div id="hud"></div>
-<button id="snd" aria-label="소리">🔊</button>
+
 <button id="setb" aria-label="설정">⚙️</button>
 <div id="ui"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -102,7 +101,7 @@ function hud(t){HUD.innerHTML=t?`<span>${t}</span>`:''}
 let AC=null,MUTE=false;
 function snd(f,d=.12,t='sine',v=.07,f2){if(MUTE||window.VOL===0)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v*(window.VOL||1),n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
 const sfx={tap:()=>snd(660,.08,'triangle'),flip:()=>snd(280,.16,'square',.035,640),deal:()=>snd(230,.09,'triangle',.06,130),tick:()=>snd(1000,.05,'square',.035),bell:()=>{snd(880,.9,'sine',.1);snd(1320,.7,'sine',.05)},win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.35,'triangle',.08),i*140))};
-$('#snd').onclick=()=>{MUTE=!MUTE;$('#snd').textContent=MUTE?'🔇':'🔊'};
+
 
 /* ================= 카드 그림 (캔버스) ================= */
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
@@ -197,18 +196,26 @@ moonL.position.set(-6,12,8);lamp.position.set(0,13,3);scene.add(amb,moonL,lamp,l
  const d=document.createElement('canvas');d.width=d.height=1024;const y=d.getContext('2d');y.translate(512,512);y.strokeStyle='rgba(246,220,139,.5)';[470,455,300,285].forEach((r,i)=>{y.lineWidth=i%2?2:4;y.beginPath();y.arc(0,0,r,0,7);y.stroke()});for(let i=0;i<48;i++){y.save();y.rotate(i*Math.PI/24);y.fillStyle='rgba(246,220,139,.45)';y.fillRect(-2,-455,4,i%4?10:24);y.restore()}
  y.fillStyle='rgba(246,220,139,.18)';y.beginPath();y.arc(0,0,70,0,7);y.fill();y.fillStyle='rgba(23,65,61,1)';y.beginPath();y.arc(24,-8,60,0,7);y.fill();
  const dec=new THREE.Mesh(new THREE.CircleGeometry(9.4,64),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(d),transparent:true,depthWrite:false}));dec.rotation.x=-Math.PI/2;dec.position.y=.004;scene.add(dec);
- const g=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshBasicMaterial({color:0x04060c}));g.rotation.x=-Math.PI/2;g.position.y=-.9;scene.add(g);
+ const g=GROUND=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshBasicMaterial({color:0x04060c,depthWrite:false}));g.renderOrder=-2; // 깊이를 안 남겨야 해·구름이 땅 너머로 보임g.rotation.x=-Math.PI/2;g.position.y=-.9;scene.add(g);
 })();
 const starsGeo=new THREE.BufferGeometry(),sp=[];for(let i=0;i<500;i++){const a=Math.random()*6.28,b=Math.random()*1.3+.15,r=70;sp.push(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r)}
 starsGeo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const stars=new THREE.Points(starsGeo,new THREE.PointsMaterial({size:.5,color:0xffffff,transparent:true,fog:false}));scene.add(stars);
 const moon=new THREE.Mesh(new THREE.SphereGeometry(4,32,32),new THREE.MeshBasicMaterial({color:0xf6efd2,fog:false}));moon.position.set(-22,16,-45);scene.add(moon);
+/* 낮: 태양·햇무리·구름 */
+var GROUND;const SUNG=new THREE.Group();scene.add(SUNG);
+(()=>{const glow=(r,stops)=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);stops.forEach(([o,col])=>g.addColorStop(o,col));x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)};
+ const sm=(map,sc,pos,op)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false}));m.userData={op,sc,pos};SUNG.add(m);return m}; // pos·sc는 화면 기준(카메라에 붙음)
+ sm(glow(0,[[0,'rgba(255,250,215,1)'],[.33,'rgba(255,240,170,1)'],[.38,'rgba(255,220,120,.55)'],[1,'rgba(255,210,120,0)']]),[.62,.62],[.52,.8],1);
+ const cl=document.createElement('canvas');cl.width=512;cl.height=200;const y=cl.getContext('2d');[[110,120,70],[200,95,85],[300,110,80],[390,125,60],[250,140,75]].forEach(([a,b,r])=>{const g=y.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.6,'rgba(255,255,255,.75)');g.addColorStop(1,'rgba(255,255,255,0)');y.fillStyle=g;y.fillRect(0,0,512,200)});const ct=new THREE.CanvasTexture(cl);
+ [[-.72,.84,.55],[-.22,.92,.4],[.12,.66,.42],[.86,.6,.36],[-.52,.6,.3]].forEach(([a,b,w])=>sm(ct,[w,w*.4],[a,b],.85))})();
 const FX=[];
 function confetti(col){const n=140,pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){pos.set([0,3,0],i*3);const a=Math.random()*6.28,s=2+Math.random()*4;vel.push(new V3(Math.cos(a)*s,4+Math.random()*5,Math.sin(a)*s))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const p=new THREE.Points(g,new THREE.PointsMaterial({size:.22,color:col,transparent:true}));scene.add(p);FX.push({p,vel,t:0})}
 
 /* 환경(밤/낮) */
 let envT=0,envK=0;const env=k=>{envT=k};
-const NIGHT={bg:new THREE.Color(0x060914),amb:new THREE.Color(0x8da0d8)},DAY={bg:new THREE.Color(0x35507a),amb:new THREE.Color(0xfff0d0)};
-function envApply(dt){envK+=(envT-envK)*Math.min(1,dt*2);scene.background.copy(NIGHT.bg).lerp(DAY.bg,envK);scene.fog.color.copy(scene.background);amb.color.copy(NIGHT.amb).lerp(DAY.amb,envK);amb.intensity=.55+.45*envK;moonL.intensity=.35+.5*envK;moonL.color.setHex(envK>.5?0xffe6b0:0x9db4ff);lamp.intensity=1.6-.5*envK;stars.material.opacity=1-envK*.85;moon.visible=envK<.5}
+const NIGHT={bg:new THREE.Color(0x060914),amb:new THREE.Color(0x8da0d8)},DAY={bg:new THREE.Color(0x8cc4ee),amb:new THREE.Color(0xfff4dc)},GN=new THREE.Color(0x04060c),GD=new THREE.Color(0x5d8fb8);
+function envApply(dt){envK+=(envT-envK)*Math.min(1,dt*2);scene.background.copy(NIGHT.bg).lerp(DAY.bg,envK);scene.fog.color.copy(scene.background);amb.color.copy(NIGHT.amb).lerp(DAY.amb,envK);amb.intensity=.55+.6*envK;moonL.intensity=.35+.5*envK;moonL.color.setHex(envK>.5?0xffe6b0:0x9db4ff);lamp.intensity=1.6-.5*envK;stars.material.opacity=1-envK;stars.visible=envK<.98;moon.visible=envK<.5;GROUND.material.color.copy(GN).lerp(GD,envK);SUNG.visible=envK>.02;if(SUNG.visible){const d=70,hh=d*Math.tan(cam.fov*Math.PI/360),hw=hh*cam.aspect;SUNG.position.copy(cam.position);SUNG.quaternion.copy(cam.quaternion);
+ SUNG.children.forEach(m=>{const u=m.userData;m.material.opacity=u.op*envK;m.position.set(u.pos[0]*hw,u.pos[1]*hh,-d);m.scale.set(u.sc[0]*hh,u.sc[1]*hh,1)})}}
 
 /* 카메라 */
 const CAM={cur:{az:0,pol:1.22,dist:15,z:0},tgt:{az:0,pol:1.22,dist:15,z:0}};
@@ -232,30 +239,33 @@ function mkCard(id){
  const shm=new THREE.MeshBasicMaterial({map:SHAD,transparent:true,opacity:.5,depthWrite:false});
  const sh=new THREE.Mesh(new THREE.PlaneGeometry(W*1.5,H*1.4),shm);sh.rotation.x=-Math.PI/2;sh.position.y=.012;
  g.add(core,f,b,glow);scene.add(g,sh);f.userData.cid=b.userData.cid=id;
- const c={id,g,f,b,fm,gm,sh,shm,mode:'table',up:false,sel:false,glow:0,go:0,gcol:0xffd36a,home:{p:new V3(),a:0,s:1},dest:null,bp:new V3(),tp:new V3(),tq:new Q(),cs:1,dealt:false,si:0,
+ const c={id,g,f,b,fm,gm,sh,shm,qb:new Q(),fl:0,mode:'table',up:false,sel:false,glow:0,go:0,gcol:0xffd36a,home:{p:new V3(),a:0,s:1},dest:null,bp:new V3(),tp:new V3(),tq:new Q(),cs:1,dealt:false,si:0,
   setFace(r){this.face=r;fm.map=faceTex(r);fm.needsUpdate=true}};
  c.g.position.set(0,5,0);c.g.scale.setScalar(.01);ALL.push(c);C[id]=c;return c}
 function clearCards(){ALL.forEach(c=>{scene.remove(c.g);scene.remove(c.sh)});ALL=[];C={};LB.innerHTML=''}
-const TMP=new V3(),TMP2=new V3();
+const TMP=new V3(),TMP2=new V3(),QF=new Q();
 function upd(c,dt,t){
  const k=1-Math.exp(-dt*8);let ts=1,tp=c.tp,tq=c.tq;
  if(c.mode==='inspect'){cam.getWorldDirection(TMP);TMP2.set(0,1,0).applyQuaternion(cam.quaternion);tp.copy(cam.position).addScaledVector(TMP,5.4).addScaledVector(TMP2,.95);tq.copy(cam.quaternion);ts=1.02}
  else if(c.mode==='show'){const a=t*.25+c.si*2*Math.PI/ROLE_KEYS.length;tp.set(Math.sin(a)*2.9,1.5+Math.sin(t*1.2+c.si)*.12,Math.cos(a)*2.9);tq.setFromAxisAngle(AY,a);ts=.85}
  else{tp.copy(c.home.p);tq.copy(qTable(c.home.a,c.up));ts=c.home.s;if(c.sel){tp.y+=.5;ts*=1.07}}
- c.bp.lerp(tp,k);c.g.quaternion.slerp(tq,k);c.cs+=(ts-c.cs)*k;c.g.scale.setScalar(c.cs);
+ c.bp.lerp(tp,k);c.qb.slerp(tq,k);c.g.quaternion.copy(c.qb);c.cs+=(ts-c.cs)*k;let sc=c.cs;
+ if(c.fl>0){c.fl=Math.max(0,c.fl-dt*1.5);const e=c.fl*c.fl*(3-2*c.fl);c.g.quaternion.multiply(QF.setFromAxisAngle(AY,Math.PI*3*e));sc*=1+.3*Math.sin(Math.PI*e)}c.g.scale.setScalar(sc);
  const arc=Math.min(c.bp.distanceTo(tp),6)*.22;c.g.position.copy(c.bp);c.g.position.y+=arc;
  const gt=c.sel?1:c.glow?.5+.35*Math.sin(t*5):0;c.go+=(gt-c.go)*k;c.gm.opacity=c.go;c.gm.color.setHex(c.gcol);
  const hh=c.g.position.y,vis=c.mode==='table';c.sh.visible=vis;if(vis){c.sh.position.set(c.g.position.x,.012,c.g.position.z);c.sh.rotation.z=c.home.a;c.shm.opacity=.55/(1+hh*.7);c.sh.scale.setScalar(c.cs*(1+hh*.1))}}
 const DECK=new V3(0,.05,0);let G=null,RING={rx:3,rz:3.8};
 function layout(){if(!G)return;const rx=ringX(),rz=3.8;RING={rx,rz};
  for(let i=0;i<G.N;i++){const a=2*Math.PI*i/G.N;sets(C['p'+i],{p:new V3(rx*Math.sin(a),.03,rz*Math.cos(a)),a,s:1})}
- const n=G.F,spc=Math.min(1.05,2*(Math.min(rx,rz)-1.3)/Math.max(n,1));
- for(let j=0;j<n;j++)sets(C['f'+j],{p:new V3((j-(n-1)/2)*spc,.03+j*.014,.1),a:0,s:.7})}
+ const n=G.F,av=2*(Math.min(rx,rz)-1.3),one=Math.min(1.05,av/Math.max(n,1));
+ if(one>=.95||n<2){for(let j=0;j<n;j++){C['f'+j].lbUp=false;sets(C['f'+j],{p:new V3((j-(n-1)/2)*one,.03+j*.014,.1),a:0,s:.7})}}
+ else{/* 화면이 좁으면(스마트폰) 바닥 카드를 여러 줄로 띄워서 놓기 */const rows=Math.ceil(n/(Math.floor(av/1.08)+1)),cols=Math.ceil(n/rows);
+  for(let j=0;j<n;j++){const r=Math.floor(j/cols),k=j%cols,m=Math.min(cols,n-r*cols);C['f'+j].lbUp=r<rows-1;sets(C['f'+j],{p:new V3((k-(m-1)/2)*1.1,.03+j*.014,-.1+(r-(rows-1)/2)*2.5),a:0,s:.7})}}}
 function sets(c,d){c.dest=d;c.home=c.dealt?d:{p:DECK.clone().setY(.05+ALL.indexOf(c)*.012),a:0,s:.9}}
 
 /* 라벨 */
 function mkLabels(){LB.innerHTML='';for(let i=0;i<G.N;i++)LB.insertAdjacentHTML('beforeend',`<div class="lb" id="lb-p${i}" style="display:none">${esc(G.names[i])}</div>`);for(let j=0;j<G.F;j++)LB.insertAdjacentHTML('beforeend',`<div class="lb" id="lb-f${j}" style="display:none">${j+1}</div>`)}
-function labelUpd(){if(!G)return;const w=innerWidth,h=innerHeight;LB.style.opacity=ALL.some(c=>c.mode==='inspect')?0:1;for(const c of ALL){const el=$('#lb-'+c.id);if(!el)continue;el.style.display=c.dealt?'block':'none';if(!c.dealt)continue;TMP.copy(c.home.p);if(c.id[0]==='p'){TMP2.set(TMP.x,0,TMP.z).normalize().multiplyScalar(1.5);TMP.add(TMP2)}else TMP.z+=1.0;TMP.project(cam);el.style.left=((TMP.x*.5+.5)*w)+'px';el.style.top=((-TMP.y*.5+.5)*h)+'px'}}
+function labelUpd(){if(!G)return;const w=innerWidth,h=innerHeight;LB.style.opacity=ALL.some(c=>c.mode==='inspect')?0:1;for(const c of ALL){const el=$('#lb-'+c.id);if(!el)continue;el.style.display=c.dealt?'block':'none';if(!c.dealt)continue;TMP.copy(c.home.p);if(c.id[0]==='p'){TMP2.set(TMP.x,0,TMP.z).normalize().multiplyScalar(1.5);TMP.add(TMP2)}else{const md=typeof KNOW!=='undefined'&&KNOW.medium&&KNOW.medium.id===c.id;TMP.z+=c.lbUp?(md?-1.75:-1.2):(md?1.7:1.0)}TMP.project(cam);el.style.left=((TMP.x*.5+.5)*w)+'px';el.style.top=((-TMP.y*.5+.5)*h)+'px'}}
 const setActive=id=>document.querySelectorAll('.lb').forEach(e=>e.classList.toggle('on',e.id==='lb-'+id));
 
 /* 입력(터치/마우스) */

@@ -25,7 +25,8 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 #chatlog{max-height:110px;overflow-y:auto;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.28);font-size:14px;touch-action:pan-y}
 .cm{margin:2px 0;word-break:break-all}.cm b{color:var(--gold);margin-right:4px}
 .banner{text-align:center;margin:10px 0 4px;padding:12px 8px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));font:400 17px 'Black Han Sans',sans-serif;letter-spacing:1px}
-.banner span{display:block;margin-top:6px;font-size:23px}
+.banner>span{display:block;margin-top:6px;font-size:23px}.banner>span span{display:inline}
+.banner.lose>span{margin-top:0}
 .stp button:disabled{opacity:.3}
 .res em{display:inline}
 #npick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#121829;border:1px solid var(--gold);border-radius:16px;padding:14px;width:min(92vw,360px);max-height:80vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -86,6 +87,11 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 .dayp .fa::before{content:'▼ 접기'}.dayp.fold .fa::before{content:'▲ 펼치기'}
 .dayp .tabs{margin:10px 0 8px}
 .dayp #chatlog{height:min(28vh,220px);max-height:none}
+body.tab .lb .nt img{width:21px;height:31px}
+.banner.lose{border-color:#ff5a6a;background:linear-gradient(180deg,rgba(255,80,100,.24),rgba(255,80,100,.06))}
+#fw{position:fixed;inset:0;width:100vw;height:100vh;z-index:75;pointer-events:none}
+#flash{position:fixed;inset:0;z-index:30;pointer-events:none;animation:fla 1.3s ease-out forwards}
+@keyframes fla{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
 #zoom{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(3,5,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #zoom canvas{width:min(78vw,52vh);height:auto;border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
 #zoom p{position:absolute;bottom:28px;left:0;right:0;text-align:center;color:#ccd;font-size:14px}
@@ -94,7 +100,7 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 head=head.replace('</style>',fz(css),1)
 old_tap="if(hit&&PK){const id=hit.object.userData.cid;if(PK.items.some(i=>i.id===id))tap(id)}"
 assert old_tap in head
-head=head.replace(old_tap,"const id=hit?hit.object.userData.cid:(window.nearCard&&nearCard(e.clientX,e.clientY));if(id){if(PK&&PK.items.some(i=>i.id===id))tap(id);else if(window.cardTap)cardTap(id)}")
+head=head.replace(old_tap,"const id=hit?hit.object.userData.cid:(window.nearCard&&nearCard(e.clientX,e.clientY));if(id){if(PK&&PK.items.some(i=>i.id===id))tap(id);else if(window.cardTap)cardTap(id)}else if(window.revTap)revTap()")
 head=head.replace('<div id="ui"></div>','<div id="ui"></div>\n<div id="toast"></div>')
 head=head.replace('<title>한밤중의 마피아 3D</title>','<title>한밤중의 마피아 3D 온라인</title>')
 head=head.replace('한밤중의 마피아 3D 카드 에디션. 3D 테이블 위에 놓인 일러스트 카드로 즐기는 한 기기 돌려가며 하는 마피아(소셜 추리) 게임입니다.','한밤중의 마피아 3D 온라인. 방 코드로 가족·친구가 각자 폰으로 접속해 함께 즐기는 3D 카드 마피아(소셜 추리) 게임입니다.')

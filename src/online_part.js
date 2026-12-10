@@ -231,7 +231,7 @@ function lobbyPanel(v){const sc=UI.firstChild&&UI.firstChild.scrollTop||0,c=v.cf
  P(`<h2>대기실</h2><div class="codebox"><span>방 코드</span><b>${esc(v.code)}</b></div>${link?`<div class="two"><button class="btn ghost" onclick="copyLink()">🔗 초대 링크 복사</button></div>`:'<p class=sub style="text-align:center">가족에게 위 코드를 알려주세요.</p>'}
  <h3>참가자 <small class="${N>=3?'ok':'bad'}">${N} / ${MAXP}명 (3~${MAXP}명)</small></h3><div class=chips>${v.names.map((n,i)=>`<span class="chip ${i===v.me?'on':''}" style="${v.online[i]?'':'opacity:.4'}">${i===0?'👑 ':''}${esc(n)}${i===v.me?' (나)':''}</span>`).join('')}</div>
  ${v.isHost?`${st('바닥 카드',c.F,'장',`cfgSet({F:${c.F-1}})`,`cfgSet({F:${c.F+1}})`)}${st('낮 토론 시간',c.min,'분',`cfgSet({min:${c.min-1}})`,`cfgSet({min:${c.min+1}})`)}${st('개별 투표 제한 시간',c.voteSec,'초',`cfgSet({voteSec:${c.voteSec-5}})`,`cfgSet({voteSec:${c.voteSec+5}})`)}${st('투표 후 대기 시간',c.waitSec,'초',`cfgSet({waitSec:${c.waitSec-5}})`,`cfgSet({waitSec:${c.waitSec+5}})`)}
- <button class="btn ghost" onclick="randDeck()">🎲 랜덤 구성</button><p class=sub style="margin:4px 0 0;text-align:center">바닥 2~4장 · 마피아 팀 1 · 중립 1 · 나머지 시민 팀 (시간 설정은 그대로)</p>
+ <button class="btn ghost" onclick="randDeck()">🎲 랜덤 구성</button><p class=sub style="margin:4px 0 0;text-align:center">바닥 2~4장 · 마피아 팀 1 · 중립 1 · 나머지 시민 팀 (모두 1장씩)</p>
  <h3>카드 덱 <small class="${v.total===T?'ok':'bad'}">${v.total} / ${T}장</small></h3><p class=sub style="margin:0">마피아 팀은 한 직업만, 시민 외 직업은 중복 선택 불가</p>
  ${grp('마피아 팀 (택 1)',TCOL.mafia,['mafia','censor'])}${grp('시민 팀',TCOL.citizen,['police','medium','detective','fool','troublemaker','citizen'])}${grp('중립 팀',TCOL.solo,['madman','stalker','sorcerer'])}
  <button class="btn" ${v.canStart?'':'disabled'} onclick="send({t:'start'})">🎴 게임 시작</button>${v.canStart?'':`<p class=sub style="text-align:center">참가자 3~${MAXP}명, 카드 수(${T}장)가 맞아야 시작할 수 있어요.</p>`}`
@@ -273,7 +273,7 @@ function placeExtras(){if(!G)return;
 function dropExtras(){KNOW={};['xa','xb','ma','mb','dt','d0','d1','d2','d3','d4'].forEach(id=>{const c=C[id];if(c){c.home={p:c.home.p.clone(),a:c.home.a,s:.001}}});layout()}
 const _layout0=layout;layout=function(){_layout0();placeExtras()};
 /* 토론 중 추리 메모: 다른 사람 카드를 탭하면 후보 직업을 기록 */
-function cardTap(id){const c=C[id];if(c&&c.up&&c.face&&c.cs>.1){zoomCard(c.face);return}
+function cardTap(id){if(REVW&&id==='p'+REVW.me){doReveal();return}const c=C[id];if(c&&c.up&&c.face&&c.cs>.1){zoomCard(c.face);return}
  const v=V;if(!v||!G||!/^[pf]\d$/.test(id)||id==='p'+v.me)return;if(v.phase!=='day'&&v.phase!=='vote')return;openNote(id)}
 /* 작은 앞면 카드(경찰·영매 후보 등)는 살짝 빗나가게 눌러도 확대되도록 */
 function nearCard(x,y){let best=null,bd=34;for(const c of ALL){if(!c.up||!c.face||c.cs<.1||c.mode!=='table'||!c.dealt)continue;const v=c.g.position.clone().project(cam),d=Math.hypot((v.x*.5+.5)*innerWidth-x,(-v.y*.5+.5)*innerHeight-y);if(d<bd){bd=d;best=c.id}}return best}
@@ -296,10 +296,16 @@ function clearFx(){ALL.forEach(c=>{c.sel=false;c.glow=0;c.gcol=0xffd36a})}
 function waitPanel(v,title,extra=''){P(`<div class=big>⏳</div><h2 style="text-align:center">${title}</h2>${extra}<p style="text-align:center" class=sub>${v.doneCount} / ${v.N} 명 완료</p>`)}
 
 /* ---- 밤 ---- */
+let REVW=null;
+function doReveal(){const w=REVW;if(!w)return;REVW=null;const v=V&&V.phase==='night'&&V.myRole?V:w.v,c=C['p'+w.me],R=ROLES[v.myRole],col=TCOL[R.t];KNOW.mine=v.myRole;c.setFace(v.myRole);c.fl=1;c.glow=1;c.gcol=parseInt(col.slice(1),16);
+ sfx.flip();setTimeout(sfx.bell,380);buzz(80);flash(col);setTimeout(()=>{if(C['p'+w.me])C['p'+w.me].glow=0},1900);
+ P(`<h2 style="color:${col}">${R.n} <small style="font-size:14px;color:${col}">${TEAM[R.t]}</small></h2><p>${R.d}</p><p class=sub>승리: ${R.w}</p><button class="btn" onclick="send({t:'ack'})">${v.hasAction?'능력 사용':'확인'}</button>`)}
+function revTap(){if(REVW)doReveal()}
+function flash(col){const d=document.createElement('div');d.id='flash';d.style.background=`radial-gradient(circle at 50% 42%,${col}cc 0,${col}55 22%,transparent 60%)`;document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
 function renderNight(v){env(0);const me=v.me,key=`n|${v.gid}|${v.stage}`,waiting=v.stage==='done';
  if(key===LASTKEY&&!waiting)return;LASTKEY=key;hud(`🌙 밤 · 방 ${v.code}`);
- if(v.stage==='reveal'){clearFx();back();const c=C['p'+me],R=ROLES[v.myRole];KNOW.mine=v.myRole;c.setFace(v.myRole);c.mode='inspect';sfx.flip();
-  P(`<h2 style="color:${TCOL[R.t]}">${R.n} <small style="font-size:14px;color:${TCOL[R.t]}">${TEAM[R.t]}</small></h2><p>${R.d}</p><p class=sub>승리: ${R.w}</p><button class="btn" onclick="send({t:'ack'})">${v.hasAction?'능력 사용':'확인'}</button>`)}
+ REVW=null;if(v.stage==='reveal'){clearFx();back();const c=C['p'+me];c.fm.map=backTex();c.fm.needsUpdate=true;c.face=null;c.up=false;c.mode='inspect';REVW={me,v};sfx.deal();
+  P(`<h2 style="text-align:center">🃏 당신이 받은 카드</h2><p style="text-align:center">카드를 눌러 직업을 확인하세요.</p><button class="btn" onclick="doReveal()">카드 뒤집기</button>`)}
  else if(v.stage==='action'){back();const sp=v.spec;
   if(sp.kind==='nodet')P(`<h2>${sp.title}</h2><p>${sp.sub}</p><button class="btn" onclick="send({t:'pick',ids:[]})">확인</button>`);
   else choose(sp.items,sp.n,sp.title,id=>send({t:'pick',ids:[].concat(id)}),sp.sub)}
@@ -317,7 +323,8 @@ function renderNight(v){env(0);const me=v.me,key=`n|${v.gid}|${v.stage}`,waiting
 let LFOLD=true,RFOLD=true,LTAB=0,UNREAD=0,EXTCD=0,B10D=false,DAYPH=false,DAYG=0;
 const deckStr=d=>ROLE_KEYS.filter(k=>d[k]).map(k=>`${rcol(k)}${d[k]>1?'×'+d[k]:''}`).join(', ');
 const ring=w=>`<svg viewBox="0 0 120 120" width="${w}" style="flex:none"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle class="rgv" cx="60" cy="60" r="52" fill="none" stroke="#e8c46a" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" transform="rotate(-90 60 60)"/><text class="tmv" x="60" y="71" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">0:00</text></svg>`;
-function dayTop(v){return`${v.order?`<p>📢 추천 발언 순서<br>${v.order.map(i=>`<b>${esc(v.names[i])}</b>`).join(' ➔ ')}</p>`:''}<p>🃏 구성 카드<br>${deckStr(v.deck)}</p>`}
+const orderHtml=v=>v.order?`<p style="margin:0 0 8px">📢 추천 발언 순서<br>${v.order.map(i=>`<b>${esc(v.names[i])}</b>`).join(' ➔ ')}</p>`:'';
+function dayTop(v,o){return`${o&&v.order?`<p>📢 추천 발언 순서<br>${v.order.map(i=>`<b>${esc(v.names[i])}</b>`).join(' ➔ ')}</p>`:''}<p>🃏 구성 카드<br>${deckStr(v.deck)}</p>`}
 function miniDeck(v){const s=v.silenced;return ROLE_KEYS.filter(k=>v.deck[k]).map(k=>`<div>${rcol(k)}${v.deck[k]>1?' ×'+v.deck[k]:''}</div>`).join('')+(s&&s.k==='p'?`<div style="color:${TCOL.mafia};margin-top:4px">🤫 ${esc(s.name)}</div>`:'')}
 /* 직업 매뉴얼(능력 탭): 이번 판 직업 먼저, 빠진 직업은 흐리게 */
 function manualHtml(v){const set=v&&v.deckAll?new Set(v.deckAll):null,keys=set?[...ROLE_KEYS.filter(k=>set.has(k)),...ROLE_KEYS.filter(k=>!set.has(k))]:ROLE_KEYS;
@@ -331,7 +338,7 @@ function dayInfo(v){let h='';const s=v.silenced;
 const chatHtml=v=>v.chat.length?v.chat.map(m=>`<div class=cm><b>${esc(v.names[m.i]||'?')}</b> ${esc(m.t)}</div>`).join(''):'<div class=cm style="opacity:.5">아직 채팅이 없습니다.</div>';
 const chatHidden=()=>DAYPH?(LFOLD||LTAB!==2):RFOLD;
 function dayShell(v){const ph=DAYPH,tabs=a=>`<div class="tabs">${a.map(([t,l])=>`<button class="tab" data-t="${t}" onclick="setTab(${t})">${l}</button>`).join('')}</div>`,
- prog=`<div id="dayinfo"></div><div id="extbox"></div>${v.isHost?`<button class="btn" onclick="send({t:'tovote'})">토론 종료 → 투표</button>`:'<p class=sub style="text-align:center;margin:8px 0 0">방장이 토론을 마치거나 시간이 끝나면 투표가 시작됩니다.</p>'}`,
+ prog=`${ph?'<div class=dtxt id="dorder"></div>':''}<div id="dayinfo"></div><div id="extbox"></div>${v.isHost?`<button class="btn" onclick="send({t:'tovote'})">토론 종료 → 투표</button>`:'<p class=sub style="text-align:center;margin:8px 0 0">방장이 토론을 마치거나 시간이 끝나면 투표가 시작됩니다.</p>'}`,
  chat=`<div id="chatlog"></div><div class="cinrow"><input class="in" id="cin" maxlength="80" placeholder="채팅 입력" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" onclick="sendChat()">전송</button></div>`;
  if(ph)return`<div id="lp" class="panel dayp${LFOLD?' fold':''}"><div class="dtop" onclick="if(LFOLD)foldL(false)">${ring(64)}<div class=dtxt id="dtop"></div><button class="hb" onclick="event.stopPropagation();foldL(!LFOLD)"><span class=fa></span><b class=unr></b></button></div>
   <div class="lfull">${tabs([[0,'⏱ 진행'],[2,'💬 채팅<b class=unr></b>'],[1,'📖 능력']])}<div class="tb" data-t="0">${prog}</div><div class="tb" data-t="2">${chat}</div><div class="tb" data-t="1">${manualHtml(v)}</div></div></div>`;
@@ -345,7 +352,7 @@ function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);const 
  if(LASTKEY!==key){LASTKEY=key;LASTCHAT=v.chatN;back();clearFx();
   if(DAYG!==v.gid){DAYG=v.gid;UNREAD=0;DAYTOTAL=Math.max(1,v.remain/1000);belled=false;warned=false;B10D=false;buzz(120)}
   DAYPH=isPhone();if(!DAYPH&&LTAB===2)LTAB=0;UI.innerHTML=dayShell(v);setTab(LTAB);updUnread();labelNotes()}
- setH('#dtop',dayTop(v));setH('#mdeck',miniDeck(v));setH('#dayinfo',dayInfo(v));
+ setH('#dtop',dayTop(v,!DAYPH));if(DAYPH)setH('#dorder',orderHtml(v));setH('#mdeck',miniDeck(v));setH('#dayinfo',dayInfo(v));
  if(v.ext&&v.ext.my===null){if(!EXTAUTO){EXTAUTO=true;foldL(false);setTab(0)}}else if(!v.ext)EXTAUTO=false;
  if(v.chatN>LASTCHAT){const nw=v.chat.slice(-Math.min(v.chat.length,v.chatN-LASTCHAT)).filter(m=>m.i!==v.me);if(chatHidden()&&nw.length){UNREAD+=nw.length;const m=nw[nw.length-1];if(SET.chatToast)toast('💬 '+(v.names[m.i]||'?')+': '+m.t);updUnread()}}LASTCHAT=v.chatN;
  setH('#extbox',extHtml(v));updExt(Math.max(0,Math.ceil((DAYEND-Date.now())/1000)));
@@ -409,12 +416,19 @@ function submitProphecy(){const v=V,guess={};v.names.forEach((n,j)=>{if(j!==v.me
 
 /* ---- 결과 ---- */
 function renderResult(v){const key=`r|${v.gid}`;if(key===LASTKEY)return;LASTKEY=key;buzz([100,60,100]);const tk=++RT,res=v.res,N=v.N;back();clearFx();env(1);hud('📊 최종 투표 결과');
- const mx=Math.max(1,...Object.values(res.cnt));
+ const mx=Math.max(1,...Object.values(res.cnt)),iWon=res.winners.includes(v.me),civLoss=/패배 \(마피아 없음\)/.test(res.banner);
  P(`<h2>최종 투표 결과</h2>${v.names.map((n,i)=>{const c=res.cnt['p'+i]||0;return`<div class=bar><span>${esc(n)}</span><i style="width:${c/mx*60}%;min-width:${c?6:0}px"></i><b>${c}표</b></div>`}).join('')}${res.cnt.none?`<div class=bar><span>처형 안 함</span><i style="width:${res.cnt.none/mx*60}%;min-width:6px;background:linear-gradient(90deg,#667,#aab)"></i><b>${res.cnt.none}표</b></div>`:''}
   <p style="margin-top:10px">처형 대상: <b>${res.ex==='none'?'아무도 처형되지 않음':esc(v.names[+res.ex.slice(1)])}</b></p>
-  <div class=banner>👑 최 종 승 리 👑<br><span>${colBanner(res.banner)}</span></div>
+  ${civLoss?`<div class="banner lose"><span>${colBanner('시민 팀 패배')}</span></div>`:`<div class="banner${iWon?'':' lose'}">👑 최 종 승 리 👑<br><span>${colBanner(res.banner.replace(/\s*(단독|공동)?\s*승리$/,''))}</span></div>`}
   <button class="btn" onclick="showDetail()">상세 직업 확인 ▶</button>`);
- if(res.winners.length||res.sorcWin){confetti(0xffd36a);confetti(0xff6b81);confetti(0x7fb6ff);sfx.win()}}
+ if(iWon){confetti(0xffd36a);confetti(0xff6b81);confetti(0x7fb6ff);fireworks();sfx.win()}}
+/* 내가 이겼을 때 화면 폭죽 */
+function fireworks(){const cv=document.createElement('canvas');cv.id='fw';const dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;document.body.appendChild(cv);
+ const x=cv.getContext('2d'),ps=[],cols=['#ffd36a','#ff6b81','#7fb6ff','#7be39a','#ffffff','#c49bff'],t0=performance.now();let last=t0,shots=0;x.scale(dpr,dpr);
+ const boom=()=>{const cx=innerWidth*(.12+Math.random()*.76),cy=innerHeight*(.1+Math.random()*.38),c=cols[shots++%cols.length];for(let i=0;i<70;i++){const a=Math.random()*6.283,sp=1.2+Math.random()*4.6;ps.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,c})}sfx.deal()};
+ (function f(now){const dt=Math.min(.05,(now-last)/1000),el=now-t0;last=now;if(el<3200&&shots<=el/320)boom();x.clearRect(0,0,innerWidth,innerHeight);x.globalCompositeOperation='lighter';
+  for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.vy+=.07*dt*60;p.vx*=.985;p.l-=dt*.7;if(p.l<=0){ps.splice(i,1);continue}x.globalAlpha=p.l;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.8,0,6.283);x.fill()}
+  if(el<5600&&cv.isConnected)requestAnimationFrame(f);else cv.remove()})(t0)}
 function showDetail(){const v=V;if(!v||v.phase!=='result')return;const tk=++RT,res=v.res,N=v.N;hud('🃏 카드 공개');P('');closeNote();dropExtras();NOTES={};labelNotes();
  const ids=[...Array.from({length:N},(_,i)=>'p'+i),...Array.from({length:v.F},(_,j)=>'f'+j)];
  ids.forEach((id,k)=>setTimeout(()=>{if(tk!==RT||!C[id])return;const c=C[id];c.setFace(v.final[id]);c.up=true;sfx.flip();const el=$('#lb-'+id);if(el&&id[0]==='p')el.innerHTML=esc(v.names[+id.slice(1)])+(+id.slice(1)===v.me?' (나)':'')+' · '+rcol(v.final[id]);
@@ -435,43 +449,36 @@ function tap(id){if(!PK)return;const s=PK.sel,k=s.indexOf(id);if(k>=0)s.splice(k
 function okPick(){const p=PK;if(!p||p.sel.length!==p.n)return;PK=null;clearFx();p.cb(p.n===1?p.sel[0]:p.sel.slice())}
 
 /* ================= 설정 (화면 왼쪽 위 ⚙️, 이 기기에만 저장) ================= */
-const SET_DEF={ui:'auto',fz:1,gfx:'high',dayOpen:false,snd:true,vol:100,vib:true,big10:true,warn:true,chatToast:true,wake:true,askLeave:true};
-const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(LS.g('hbm-set')||'{}')}catch(_){return{}}})());
 const autoPhone=()=>Math.min(innerWidth,innerHeight)<600;
-const isPhone=()=>SET.ui==='phone'||(SET.ui==='auto'&&autoPhone());
+const SET_DEF={ui:'',fz:1,dayOpen:false,snd:true,vol:100,vib:true,big10:true,warn:true,chatToast:true,askLeave:true};
+const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(LS.g('hbm-set')||'{}')}catch(_){return{}}})());
+if(SET.ui!=='phone'&&SET.ui!=='tablet')SET.ui=autoPhone()?'phone':'tablet'; // 처음엔 기기 크기로 정함
+const isPhone=()=>SET.ui==='phone';
 const buzz=p=>{if(SET.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(_){}};
-let WL=null;
-async function wake(){try{if(SET.wake&&!WL&&navigator.wakeLock&&document.visibilityState==='visible'){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!SET.wake&&WL){WL.release();WL=null}}catch(_){}}
-document.addEventListener('visibilitychange',wake);
-function applySet(k){document.documentElement.style.setProperty('--fz',SET.fz);MUTE=!SET.snd;window.VOL=SET.vol/100;$('#snd').textContent=MUTE?'🔇':'🔊';
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,{high:2,mid:1.5,low:1}[SET.gfx]||2));if(k==='gfx')onResize();wake();
+function applySet(k){document.documentElement.style.setProperty('--fz',SET.fz);MUTE=!SET.snd;window.VOL=SET.vol/100;document.body.classList.toggle('tab',!isPhone());
  if((k==='ui'||k==='fz')&&V&&V.phase==='day'){LASTKEY='';render()}}
 function setS(k,v,quiet){SET[k]=v;LS.s('hbm-set',JSON.stringify(SET));applySet(k);if(!quiet){sfx.tap();openSet()}}
-function resetSet(){Object.assign(SET,SET_DEF);LS.d('hbm-set');applySet('ui');applySet('gfx');openSet();toast('설정을 기본값으로 되돌렸어요')}
+function resetSet(){Object.assign(SET,SET_DEF,{ui:autoPhone()?'phone':'tablet'});LS.d('hbm-set');applySet('ui');openSet();toast('설정을 기본값으로 되돌렸어요')}
 function openSet(){const b0=$('#setp .mbox'),sc=b0?b0.scrollTop:0;closeSet();
  const sv=v=>typeof v==='string'?`'${v}'`:v,
   seg=(k,o)=>`<div class=seg>${o.map(([v,l])=>`<button class="${SET[k]===v?'on':''}" onclick="setS('${k}',${sv(v)})">${l}</button>`).join('')}</div>`,
-  lab=(l,s)=>`<div class=slab>${l}${s?` <small>${s}</small>`:''}</div>`,
-  tg=(k,l,s)=>`<div class="srow" onclick="setS('${k}',${!SET[k]})"><span>${l}${s?`<small>${s}</small>`:''}</span><i class="tg${SET[k]?' on':''}"></i></div>`;
- document.body.insertAdjacentHTML('beforeend',`<div id="setp" onclick="if(event.target===this)closeSet()"><div class="mbox"><button class="mx" onclick="closeSet()">닫기 ✕</button><h2>⚙️ 설정</h2><p class=sub style="margin:0">이 기기에만 저장됩니다.</p>
- <h3>화면</h3>${lab('화면 모드',`자동 = 지금 ${autoPhone()?'스마트폰':'태블릿'}`)}${seg('ui',[['auto','자동'],['phone','📱 스마트폰'],['tablet','태블릿']])}
- <p class=sub style="margin:4px 0 0">스마트폰: 낮 패널이 아래에 · 태블릿: 낮 패널이 좌우에</p>
- ${lab('글자 크기','카드 그림 제외')}${seg('fz',[[0.9,'작게'],[1,'보통'],[1.15,'크게'],[1.3,'아주 크게']])}
- ${lab('3D 화질','낮추면 배터리 절약 · 발열 감소')}${seg('gfx',[['high','높음'],['mid','보통'],['low','절약']])}
+  lab=l=>`<div class=slab>${l}</div>`,
+  tg=(k,l)=>`<div class="srow" onclick="setS('${k}',${!SET[k]})"><span>${l}</span><i class="tg${SET[k]?' on':''}"></i></div>`;
+ document.body.insertAdjacentHTML('beforeend',`<div id="setp" onclick="if(event.target===this)closeSet()"><div class="mbox"><button class="mx" onclick="closeSet()">닫기 ✕</button><h2>⚙️ 설정</h2>
+ <h3>화면</h3>${lab('화면 모드')}${seg('ui',[['phone','📱 스마트폰'],['tablet','태블릿']])}
+ ${lab('글자 크기')}${seg('fz',[[0.9,'작게'],[1,'보통'],[1.15,'크게'],[1.3,'아주 크게']])}
  ${tg('dayOpen','낮 패널을 펼친 채로 시작')}
  <h3>소리 · 알림</h3>${tg('snd','효과음')}${lab(`효과음 크기 <b id=volv>${SET.vol}%</b>`)}<input type=range class=rng min=10 max=100 step=10 value="${SET.vol}" oninput="setS('vol',+this.value,1);$('#volv').textContent=this.value+'%'" onchange="sfx.tap()">
- ${tg('vib','진동','10초 · 낮 · 투표 · 결과 때 (안드로이드만)')}${tg('big10','10초 남으면 화면 가득 큰 글씨')}${tg('warn','시간 경고 말풍선','토론 1분 · 투표 10초 남았을 때')}${tg('chatToast','채팅 알림 말풍선','채팅창이 닫혀 있을 때')}
- <h3>기타</h3>${tg('wake','화면 꺼짐 방지','지원하는 브라우저만')}${tg('askLeave','나가기 전에 한 번 더 확인')}
+ ${tg('vib','진동')}${tg('big10','10초 남으면 큰 글씨')}${tg('warn','시간 경고 말풍선')}${tg('chatToast','채팅 알림 말풍선')}
+ <h3>기타</h3>${tg('askLeave','나가기 전에 확인')}
  <button class="btn ghost" onclick="resetSet()">설정 초기화</button></div></div>`);const b=$('#setp .mbox');if(b)b.scrollTop=sc}
 function closeSet(){const e=$('#setp');if(e)e.remove()}
 $('#setb').onclick=()=>{if($('#setp'))closeSet();else{sfx.tap();openSet()}};
-$('#snd').onclick=()=>setS('snd',!SET.snd,1);
-addEventListener('resize',()=>{if(V&&V.phase==='day'&&DAYPH!==isPhone()){LASTKEY='';render()}});
 function leave(){if(SET.askLeave&&!confirm(V&&V.isHost?'방장이 나가면 방이 닫히고 모두의 게임이 끝납니다. 나갈까요?':'방에서 나갈까요?'))return;menu()}
-/* 랜덤 구성: 바닥 2~4장, 마피아 팀 1, 중립 1, 나머지는 시민 팀에서 1장씩(시민 외 중복 없음) */
-function randDeck(){const pick=a=>a[Math.floor(Math.random()*a.length)],N=V.names.length,F=2+Math.floor(Math.random()*3),d={};ROLE_KEYS.forEach(k=>d[k]=0);
+/* 랜덤 구성: 바닥 2~4장(시민 팀 직업이 모자라면 줄임), 마피아 팀 1, 중립 1, 나머지는 시민 팀에서 1장씩(시민 포함 중복 없음) */
+function randDeck(){const pick=a=>a[Math.floor(Math.random()*a.length)],N=V.names.length,maxF=Math.max(2,Math.min(4,8-N)),F=2+Math.floor(Math.random()*(maxF-1)),d={};ROLE_KEYS.forEach(k=>d[k]=0);
  d[pick(['mafia','censor'])]=1;d[pick(['madman','stalker','sorcerer'])]=1;
- for(let i=0;i<N+F-2;i++)d[pick(['police','medium','detective','fool','troublemaker','citizen'].filter(k=>k==='citizen'||!d[k]))]++;
+ for(let i=0;i<N+F-2;i++)d[pick(['police','medium','detective','fool','troublemaker','citizen'].filter(k=>!d[k]))]++;
  sfx.deal();send({t:'cfg',F,deck:d})}
 applySet();
 
