@@ -246,7 +246,7 @@ function dkSet(k,d){const dk={...V.cfg.deck};
 function copyLink(){const u=location.href.split('?')[0].split('#')[0]+'?room='+V.code;try{navigator.clipboard.writeText(u).then(()=>toast('링크를 복사했어요'),()=>toast(u))}catch(_){toast(u)}}
 
 /* ================= 화면(클라이언트) ================= */
-function onView(v){V=v;render()}
+function onView(v){v._at=Date.now();V=v;render()} // 받은 시각 기록: 같은 뷰로 다시 그려도 남은 시간이 되돌아가지 않게
 function render(){const v=V;if(!v)return;if(v.phase==='lobby'||v.phase==='night')closeNote();if(V.phase!==render.ph){closeZoom();render.ph=V.phase}if(v.phase!=='day')clearTimer();if(v.phase!=='vote')clearVT();
  if(v.phase==='lobby'){LASTKEY='';RT++;XSTEP='';if(G||!ALL.some(c=>c.mode==='show'))showcase();lobbyPanel(v);return}
  ensureTable(v);
@@ -348,7 +348,7 @@ function dayShell(v){const ph=DAYPH,tabs=a=>`<div class="tabs">${a.map(([t,l])=>
    <div class="tb" data-t="0"><div class=dtop>${ring(70)}<div class=dtxt id="dtop"></div></div>${prog}</div><div class="tb" data-t="1">${manualHtml(v)}</div></div></div></div>
  <div id="rp" class="side rp${RFOLD?' fold':''}"><button class="rh" onclick="foldR(false)" aria-label="채팅 열기">💬<b class=unr></b></button><div class="sb">
   <div class="rhead"><b>💬 채팅</b><button class="hb" onclick="foldR(true)">닫기 ▶</button></div>${chat}</div></div>`}
-function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);const key=`d|${v.gid}`;DAYEND=Date.now()+v.remain;EXTCD=Date.now()+(v.extCool||0);
+function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);const key=`d|${v.gid}`;const at=v._at||Date.now();DAYEND=at+v.remain;EXTCD=at+(v.extCool||0);
  if(LASTKEY!==key){LASTKEY=key;LASTCHAT=v.chatN;back();clearFx();
   if(DAYG!==v.gid){DAYG=v.gid;UNREAD=0;DAYTOTAL=Math.max(1,v.remain/1000);belled=false;warned=false;B10D=false;buzz(120)}
   DAYPH=isPhone();if(!DAYPH&&LTAB===2)LTAB=0;UI.innerHTML=dayShell(v);setTab(LTAB);updUnread();labelNotes()}
@@ -396,7 +396,7 @@ function drawVT(){const el=$('#vt'),left=Math.max(0,Math.ceil((VEND-Date.now())/
  el.textContent=VMODE==='count'?`⏳ 결과 공개까지 ${left}초`:VMODE==='wait'?`🤫 정체 은폐를 위해 잠시 대기합니다 · ${left}초`:`⏱ 남은 시간 ${left}초`;
  el.style.color=VMODE==='vote'&&left<=10?'#ff8b8b':'';
  if(VMODE==='vote'&&left<=10&&left>0&&!VWARN&&V&&V.special!=='sorcerer'){VWARN=true;if(SET.warn)toast('🚨 투표 시간 10초 남았습니다! 서두르세요!')}}
-function renderVote(v){env(1);VEND=Date.now()+Math.max(0,v.tleft);VMODE=v.tmode;
+function renderVote(v){env(1);VEND=(v._at||Date.now())+Math.max(0,v.tleft);VMODE=v.tmode;
  const st=v.vstage==='count'?'count':!v.voted?'vote':(v.special&&!v.done&&!v.extraDone)?'extra':'wait',key=`v|${v.gid}|${st}|${XSTEP}`;
  if(key===LASTKEY&&st!=='wait'&&st!=='count'){startVT();return}
  if(key!==LASTKEY)VWARN=false;LASTKEY=key;hud(`🗳 투표 · 방 ${v.code}`);back();clearFx();labelNotes();
@@ -467,7 +467,7 @@ function openSet(){const b0=$('#setp .mbox'),sc=b0?b0.scrollTop:0;closeSet();
  document.body.insertAdjacentHTML('beforeend',`<div id="setp" onclick="if(event.target===this)closeSet()"><div class="mbox"><button class="mx" onclick="closeSet()">닫기 ✕</button><h2>⚙️ 설정</h2>
  <h3>화면</h3>${lab('화면 모드')}${seg('ui',[['phone','📱 스마트폰'],['tablet','태블릿']])}
  ${lab('글자 크기')}${seg('fz',[[0.9,'작게'],[1,'보통'],[1.15,'크게'],[1.3,'아주 크게']])}
- ${tg('dayOpen','낮 패널을 펼친 채로 시작')}
+ ${tg('dayOpen','낮이 되면 패널 펼치기<br><small>끄면 타이머·구성 카드만 작게 보이고, 켜면 진행·능력 탭이 처음부터 펼쳐져 있어요</small>')}
  <h3>소리 · 알림</h3>${tg('snd','효과음')}${lab(`효과음 크기 <b id=volv>${SET.vol}%</b>`)}<input type=range class=rng min=10 max=100 step=10 value="${SET.vol}" oninput="setS('vol',+this.value,1);$('#volv').textContent=this.value+'%'" onchange="sfx.tap()">
  ${tg('vib','진동')}${tg('big10','10초 남으면 큰 글씨')}${tg('warn','시간 경고 말풍선')}${tg('chatToast','채팅 알림 말풍선')}
  <h3>기타</h3>${tg('askLeave','나가기 전에 확인')}

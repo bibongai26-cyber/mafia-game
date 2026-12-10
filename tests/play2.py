@@ -87,6 +87,14 @@ async def main():
         # 낮: 영매 후보 카드 확대
         x,y=await screen_xy(h,'ma');await h.mouse.click(x,y);await h.wait_for_timeout(400)
         ok(await h.evaluate("!!document.querySelector('#zoom')"),'낮: 영매 후보 카드 탭 → 확대');await h.evaluate('closeZoom()')
+        # 화면 모드 전환해도 낮 남은 시간 유지 (이전 버그: 전환 때마다 처음 값으로 되돌아감)
+        await h.wait_for_timeout(3000)
+        d0=await h.evaluate("DAYEND-Date.now()");other='tablet' if MODE=='phone' else 'phone'
+        await h.evaluate(f"setS('ui','{other}',1)");await h.wait_for_timeout(400)
+        d1=await h.evaluate("DAYEND-Date.now()")
+        await h.evaluate(f"setS('ui','{MODE}',1)");await h.wait_for_timeout(400)
+        d2=await h.evaluate("DAYEND-Date.now()")
+        ok(d1<=d0-300 and d2<=d0-600 and d0-d2<3000,f'화면 모드 전환 후에도 낮 시간 유지 (남은 {d0/1000:.1f}→{d1/1000:.1f}→{d2/1000:.1f}초)')
         if MODE=='phone':
             ok(await h.evaluate("!!$('#lp.dayp.fold') && !$('#rp')"),'폰: 아래 패널, 기본 접힘')
             ok(await h.evaluate("$('#lp .tmv').textContent.includes(':') && $('#dtop').textContent.includes('구성 카드') && !$('#dtop').textContent.includes('발언 순서') && $('#dorder').textContent.includes('발언 순서')"),'폰 접힘: 타이머+구성 카드 (발언 순서는 진행 탭)')
@@ -155,7 +163,7 @@ async def main():
         for p in [h,c1]: await p.evaluate("send({t:'extvote',yes:true})")
         await h.wait_for_timeout(700);rem=await h.evaluate("__dbg.HS.G.endAt-Date.now()");print('rem',rem,await h.evaluate("JSON.stringify([__dbg.HS.G.ext,__dbg.HS.G.extMsg])"));ok(rem>230000 and '만장일치' in await h.evaluate('V.extMsg.text'),'만장일치 연장 성공 (+2분)')
         # 설정
-        await h.click('#setb');await h.wait_for_timeout(300);ok(await h.evaluate("!!$('#setp') && document.querySelectorAll('#setp .srow').length===7 && document.querySelectorAll('#setp .seg').length===2 && !$('#setp .sub') && !$('#setp small') && !$('#snd')"),'설정 창(세부 항목)')
+        await h.click('#setb');await h.wait_for_timeout(300);ok(await h.evaluate("!!$('#setp') && document.querySelectorAll('#setp .srow').length===7 && document.querySelectorAll('#setp .seg').length===2 && !$('#setp .sub') && document.querySelectorAll('#setp small').length===1 && !$('#snd')"),'설정 창(세부 항목)')
         await h.screenshot(path=OUT+MODE+'_settings.png')
         f0=await h.evaluate("parseFloat(getComputedStyle($('#dtop')).fontSize)");await h.evaluate("document.querySelectorAll('#setp .seg')[1].querySelectorAll('button')[3].click()");await h.wait_for_timeout(300)
         f1=await h.evaluate("parseFloat(getComputedStyle($('#dtop')).fontSize)");ok(f1>f0*1.2,f'글자 크기 설정 적용 {f0}->{f1}');await h.evaluate("document.querySelectorAll('#setp .seg')[1].querySelectorAll('button')[1].click()")
