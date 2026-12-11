@@ -227,38 +227,57 @@ async def main():
         await h.click('text=상세 직업 확인');await h.wait_for_timeout(5000);await h.screenshot(path=OUT+'final.png')
         ok('위장' in await h.evaluate("document.querySelector('#ui').innerText"),'정산표 표시')
         # ---- 말썽쟁이 · 프로파일러 (서버 판정) ----
-        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,o={...g.hold},om={...g.mask},out={};
-          g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'};out.floor=D.actSpec(1).fool;
-          g.hold={p0:'fool',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'};out.player=D.actSpec(1).fool;
-          g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'};out.none=D.actSpec(1).fool;
-          g.hold={p0:'medium',p1:'fool',p2:'citizen',f0:'mafia',f1:'troublemaker',f2:'madman'};g.mask={p1:'troublemaker'};const fs=D.actSpec(1);out.foolKind=fs.kind;out.foolInfo=fs.fool;
-          g.swap=null;D.resolveAct(1,fs,['p0','f0']);out.foolSwap=g.swap;
-          g.hold.p1='troublemaker';const sp=D.actSpec(1);D.resolveAct(1,sp,['p2','f2']);out.swap=g.swap;g.swap=null;D.resolveAct(1,sp,['none']);out.noSwap=g.swap;
-          g.hold={p0:'madman',p1:'profiler',p2:'stalker',f0:'mafia',f1:'sorcerer',f2:'citizen'};g.roles=['madman','profiler','stalker','mafia','sorcerer','citizen'];out.profKind=D.actSpec(1).kind;out.prof=D.resolveAct(1,D.actSpec(1),[]).n;
-          g.hold.p1='fool';g.mask={p1:'profiler'};const fn=new Set();for(let k=0;k<200;k++)fn.add(D.resolveAct(1,D.actSpec(1),[]).n);out.foolProf=[...fn].sort();
-          g.hold=o;g.mask=om;return out})()""")
+        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,o={...g.hold},om={...g.mask},oR=g.roles,out={};
+          const T=(hold,mask)=>{g.hold=hold;g.mask=mask||{};return D.actSpec(1)};
+          out.floor=T({p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'}).fool;
+          out.player=T({p0:'fool',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'}).fool;
+          out.none=T({p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'}).fool;
+          // 바보 말썽쟁이: 실제 위치(자신=플레이어)의 반대 = 바닥. 바보가 항상 자기 자신이므로 같은 결과
+          const fs=T({p0:'medium',p1:'fool',p2:'citizen',f0:'mafia',f1:'troublemaker',f2:'madman'},{p1:'troublemaker'});out.foolKind=fs.kind;out.foolInfo=fs.fool;
+          g.swap=null;D.resolveAct(1,fs,['p0','f']);out.foolSwap=g.swap;
+          // 진짜 말썽쟁이: 종류만 고르고 상대는 무작위 (바닥 / 다른 플레이어)
+          const sp=T({p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'});const fl=new Set(),pl=new Set();let selfHit=0;
+          for(let k=0;k<300;k++){g.swap=null;D.resolveAct(1,sp,['p2','f']);fl.add(g.swap[1]);g.swap=null;D.resolveAct(1,sp,['p2','p']);pl.add(g.swap[1]);if(g.swap[1]==='p2')selfHit++}
+          out.fl=[...fl].sort();out.pl=[...pl].sort();out.selfHit=selfHit;
+          g.swap=null;const rr=D.resolveAct(1,sp,['p2','f']);out.res=Object.keys(rr).sort().join();g.swap=null;D.resolveAct(1,sp,['none']);out.noSwap=g.swap;
+          // 프로파일러: 중립 수
+          const prof=(hold,roles,mask)=>{g.hold=hold;g.roles=roles;g.mask=mask||{};const sp=D.actSpec(1),a=new Set();for(let k=0;k<300;k++)a.add(D.resolveAct(1,sp,[]).n);return [sp.kind,[...a].sort()]};
+          out.p1=prof({p0:'madman',p1:'profiler',p2:'stalker',f0:'mafia',f1:'sorcerer',f2:'citizen'},['madman','profiler','stalker','mafia','sorcerer','citizen']);
+          // 구성 중립 1개 + 플레이어 중 중립 1명, 프로파일러=바보 → 0명
+          out.fool1=prof({p0:'madman',p1:'fool',p2:'citizen',f0:'mafia',f1:'police',f2:'medium'},['madman','fool','citizen','mafia','police','medium'],{p1:'profiler'});
+          // 구성 중립 2개 + 플레이어 중 중립 1명 → 0 또는 2
+          out.fool2=prof({p0:'madman',p1:'fool',p2:'citizen',f0:'stalker',f1:'police',f2:'medium'},['madman','fool','citizen','stalker','police','medium'],{p1:'profiler'});
+          g.hold=o;g.mask=om;g.roles=oR;return out})()""")
         print('tm/prof',r)
         ok(r['floor']=='f' and r['player']=='p' and r['none'] is None,'말썽쟁이: 바보 위치(바닥/플레이어/없음)')
-        ok(r['foolKind']=='tm' and r['foolInfo']=='f' and r['foolSwap'] is None,'바보(위장 말썽쟁이): 틀린 위치 + 교환 없음')
-        ok(r['swap']==['p2','f2'] and r['noSwap'] is None,'말썽쟁이: 고른 두 카드 교환 예약 / 안 바꾸기')
-        ok(r['profKind']=='prof' and r['prof']==2,'프로파일러: 플레이어 중 중립 2명')
-        ok(len(r['foolProf'])>0 and 2 not in r['foolProf'] and all(0<=x<=2 for x in r['foolProf']),'바보(위장 프로파일러): 틀린 수 '+str(r['foolProf']))
+        ok(r['foolKind']=='tm' and r['foolInfo']=='f' and r['foolSwap'] is None,'바보(위장 말썽쟁이): 실제 위치(플레이어)의 반대=바닥 + 교환 없음')
+        ok(r['fl']==['f0','f1','f2'] and r['pl']==['p0','p1'] and r['selfHit']==0,'말썽쟁이: 바닥/다른 플레이어 중 무작위 상대 (자기 자신 제외)')
+        ok(r['res']=='a,fool,k,kind' and r['noSwap'] is None,'말썽쟁이: 결과에 상대 카드 정보 없음 / 안 바꾸기')
+        ok(r['p1']==['prof',[2]],'프로파일러: 플레이어 중 중립 2명')
+        ok(r['fool1']==['prof',[0]],'바보 프로파일러: 구성 중립1·실제1 → 0명만 표시 '+str(r['fool1']))
+        ok(r['fool2']==['prof',[0,2]],'바보 프로파일러: 구성 중립2·실제1 → 0 또는 2명 '+str(r['fool2']))
         ok(await h.evaluate("['troublemaker','profiler'].every(k=>CPOOL.includes(k)) && TEAM_CIT.has('profiler')"),'바보 위장 후보에 말썽쟁이·프로파일러 포함')
         # 서버 검증: 잘못된 교환 요청 거부
-        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,res=[];HS.phase='night';g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'};g.swap=null;
-          for(const ids of [['p0','p0'],['f0','p0'],['p0'],['p0','zz'],['p0','f1']]){g.ns[1].stage='action';D.hostHandle(1,{t:'pick',ids});res.push(g.ns[1].stage)}
-          const sw=g.swap;HS.phase='result';return [res,sw]})()""")
-        print('tm validate',r);ok(r[0]==['action']*4+['result'] and r[1]==['p0','f1'],'말썽쟁이: 잘못된 교환 거부, 올바른 교환 수락')
-        # 말썽쟁이 화면 흐름 (send 가로채기)
+        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,res=[];HS.phase='night';g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'};g.mask={};g.swap=null;
+          for(const ids of [['f0','p'],['p0'],['p0','zz'],['p0','p0'],['p0','p']]){g.swap=null;g.ns[1].stage='action';D.hostHandle(1,{t:'pick',ids});res.push(g.ns[1].stage)}
+          const sw=g.swap;HS.phase='result';return [res,sw&&sw[0]]})()""")
+        print('tm validate',r);ok(r[0]==['action']*4+['result'] and r[1]=='p0','말썽쟁이: 잘못된 교환 요청 거부, 올바른 요청 수락')
+        # 말썽쟁이 화면 흐름 (send 가로채기) + 내 밤 정보 칩
         r=await c1.evaluate("""(async()=>{const o=send;let msg=null;send=m=>{msg=m};const w=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
-          TMS={sp:{kind:'tm',title:'🃏 말썽쟁이',fool:'p',players:[{id:'p0',label:'방장'},{id:'p1',label:'둘 (나)'},{id:'p2',label:'셋'}],floors:[{id:'f0',label:'바닥 1'},{id:'f1',label:'바닥 2'}],items:[]},a:null};TMS.sp.items=[...TMS.sp.players,...TMS.sp.floors];const SP=TMS.sp;
-          tmStep(0);await w(50);out.push($('#ui').innerText.includes('플레이어 중 한 명이'));tap('p2');okPick();await w(50);
-          out.push($('#ui').innerText.includes('바닥 카드와 바꾸기')&&$('#ui').innerText.includes('다른 플레이어와 바꾸기')&&$('#ui').innerText.includes('바꾸지 않기'));
-          [...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바닥 카드와')).click();await w(50);out.push(document.querySelectorAll('#ui .chip').length===2);tap('f1');okPick();out.push(JSON.stringify(msg.ids));
-          TMS={sp:SP,a:null};tmStep(0);tap('p0');okPick();[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('다른 플레이어')).click();await w(50);out.push([...document.querySelectorAll('#ui .chip')].map(b=>b.dataset.id).join());
-          [...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('뒤로')).click();await w(50);[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바꾸지 않기')).click();out.push(JSON.stringify(msg.ids));
+          const SP={kind:'tm',title:'🃏 말썽쟁이',fool:'p',players:[{id:'p0',label:'방장'},{id:'p1',label:'둘 (나)'},{id:'p2',label:'셋'}],items:[]};
+          TMS={sp:SP,a:null};tmStep(0);await w(50);out.push($('#ui').innerText.includes('플레이어 중 한 명이'));tap('p2');okPick();await w(50);
+          out.push($('#ui').innerText.includes('바닥 카드 중 무작위')&&$('#ui').innerText.includes('다른 플레이어 중 무작위')&&$('#ui').innerText.includes('바꾸지 않기'));
+          [...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바닥 카드 중')).click();out.push(JSON.stringify(msg.ids));
+          TMS={sp:SP,a:null};tmStep(0);tap('p0');okPick();[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('다른 플레이어 중')).click();out.push(JSON.stringify(msg.ids));
+          TMS={sp:SP,a:null};tmStep(0);tap('p0');okPick();[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('뒤로')||b.innerText.includes('다른 플레이어 고르기')).click();await w(50);[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바꾸지 않음')).click();out.push(JSON.stringify(msg.ids));
           send=o;return out})()""")
-        print('tm ui',r);ok(r[:3]==[True,True,True] and r[3]=='["p2","f1"]' and r[4]=='p1,p2' and r[5]=='["none"]','말썽쟁이 화면: 바보 위치 → 플레이어 → 바닥/플레이어/안 바꿈 → 대상')
+        print('tm ui',r);ok(r[:2]==[True,True] and r[2]=='["p2","f"]' and r[3]=='["p0","p"]' and r[4]=='["none"]','말썽쟁이 화면: 바보 위치 → 플레이어 → 바닥/다른 플레이어(무작위)/안 바꿈')
+        r=await h.evaluate("""(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),out=[],kn=KNOW,ov=V;V={...ov,phase:"day"};
+          KNOW={tm:{fool:'f',a:null,kind:null},prof:2};memoChip();await w(100);out.push($('#mymemo')?$('#mymemo').innerText:'');
+          KNOW={tm:{fool:'p',a:'셋',kind:'f'}};memoChip();await w(100);out.push($('#mymemo').innerText);
+          KNOW={};memoChip();await w(100);out.push(!$('#mymemo'));KNOW={tm:{fool:'f'},prof:1};memoChip();await w(50);out.push(1);return out})()""")
+        print('memo',r);ok('바닥' in r[0] and '2명' in r[0] and '플레이어 중' in r[1] and r[2],'내 밤 정보 칩: 바보 위치·중립 수 상시 표시')
+        await h.screenshot(path=OUT+MODE+'_memo_chip.png');await h.evaluate("V=null;$('#mymemo')&&$('#mymemo').remove()")
         await br.close()
     print('FAILS',len(fails),fails)
 asyncio.run(main())

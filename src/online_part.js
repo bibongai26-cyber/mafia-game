@@ -74,8 +74,8 @@ function actSpec(i){const g=HS.G,id='p'+i,r=hApp(id),my=g.hold[id];
  if(r==='police')return{kind:'police',title:'🔍 조사할 플레이어',sub:'정체를 조사할 플레이어를 고르세요.',items:pIt(id),n:1};
  if(r==='medium')return{kind:'medium',title:'🔮 조사할 바닥 카드',sub:'확인할 바닥 카드를 고르세요.',items:fIt(),n:1};
  if(r==='detective'){const ch=detChoices(my);return ch.length?{kind:'det',title:'🕵️ 추적할 직업',sub:'위치를 알고 싶은 직업을 고르세요.',items:ch.map(k=>({id:k,label:ROLES[k].n})),n:1}:{kind:'nodet',title:'🕵️ 탐정',sub:'조사할 수 있는 연계 직업이 이번 판에 존재하지 않습니다.',items:[],n:0}}
- if(r==='troublemaker'){const fid=Object.keys(g.hold).find(x=>g.hold[x]==='fool'),fool=my==='fool'?'f':fid?fid[0]:null; // 바보가 말썽쟁이로 위장했으면 틀린 정보(실제론 자기 자신=플레이어)
-  return{kind:'tm',title:'🃏 말썽쟁이',fool,players:pIt(),floors:fIt(),items:[...pIt(),...fIt()],n:2}}
+ if(r==='troublemaker'){const fid=Object.keys(g.hold).find(x=>g.hold[x]==='fool'),tr=fid?fid[0]:null,fool=my==='fool'?(tr==='p'?'f':'p'):tr; // 바보가 말썽쟁이로 위장했으면 실제 위치(바닥/플레이어)의 반대를 들음
+  return{kind:'tm',title:'🃏 말썽쟁이',fool,players:pIt(),items:pIt(),n:2}}
  if(r==='profiler')return{kind:'prof',title:'🧠 프로파일링',sub:'플레이어 중 <b style="color:#8fb8ff">중립 카드</b>(광인·스토커·주술사)를 가진 사람이 몇 명인지 확인합니다.',items:[],n:0};
  return null}
 function resolveAct(i,sp,ids){const g=HS.G,id='p'+i,my=g.hold[id],t=ids[0];
@@ -88,7 +88,9 @@ function resolveAct(i,sp,ids){const g=HS.G,id='p'+i,my=g.hold[id],t=ids[0];
  case'nodet':return{k:'note',text:'조사할 수 있는 연계 직업이 없습니다.'};
  case'swap':{let extra='';if(my==='troublemaker'){const pool=[...Array.from({length:g.N},(_,j)=>'p'+j).filter(x=>x!==t),...Array.from({length:g.F},(_,j)=>'f'+j)],sw=rnd(pool);g.swap=[t,sw];if(g.hold[t]==='fool'||g.hold[sw]==='fool')extra='✨ [어리숙한 기운] 주변에서 알 수 없는 어리숙한 기운이 느껴집니다...'}
   return{k:'note',text:`${nmH(t)}님의 카드를 무작위 대상과 몰래 맞바꿨습니다.`,extra}}
- case'tm':{if(t==='none')return{k:'tm',fool:sp.fool,a:null,b:null};const b=ids[1];if(my==='troublemaker')g.swap=[t,b];return{k:'tm',fool:sp.fool,a:nmH(t),b:nmH(b)}}
+ case'tm':{if(t==='none')return{k:'tm',fool:sp.fool,a:null,kind:null};const kind=ids[1],pool=kind==='f'?Array.from({length:g.F},(_,j)=>'f'+j):Array.from({length:g.N},(_,j)=>'p'+j).filter(x=>x!==t);
+  if(my==='troublemaker')g.swap=[t,rnd(pool)]; // 대상 종류(바닥/다른 플레이어)만 정하고 실제 상대 카드는 무작위
+  return{k:'tm',fool:sp.fool,a:nmH(t),kind}}
  case'prof':{const cnt=Array.from({length:g.N},(_,j)=>g.hold['p'+j]).filter(r=>NEUT.has(r)).length;let n=cnt;
   if(my==='fool'){const nd=g.roles.filter(r=>NEUT.has(r)).length,opt=[...Array(Math.min(g.N-1,nd)+1).keys()].filter(x=>x!==cnt);if(opt.length)n=rnd(opt)} // 바보는 틀린 수
   return{k:'prof',n}}
@@ -144,7 +146,7 @@ function hostHandle(i,m){if(!HS||!m||typeof m!=='object')return;const g=HS.G,ph=
  case'start':if(i===0&&ph==='lobby'&&canStart())startGameH();break;
  case'ack':if(ph==='night'){const s=g.ns[i];if(s.stage==='reveal')s.stage=actSpec(i)?'action':'done';else if(s.stage==='result')s.stage='done';checkNight()}break;
  case'pick':if(ph==='night'){const s=g.ns[i];if(s.stage!=='action')break;const sp=actSpec(i),ids=Array.isArray(m.ids)?m.ids.map(String):[];if(!sp)break;const has=x=>sp.items.some(it=>it.id===x);
-  const valid=sp.kind==='tm'?(ids.length===1&&ids[0]==='none')||(ids.length===2&&ids[0][0]==='p'&&ids[0]!==ids[1]&&has(ids[0])&&has(ids[1])):ids.length===sp.n&&new Set(ids).size===ids.length&&ids.every(has);
+  const valid=sp.kind==='tm'?(ids.length===1&&ids[0]==='none')||(ids.length===2&&has(ids[0])&&(ids[1]==='f'||ids[1]==='p')):ids.length===sp.n&&new Set(ids).size===ids.length&&ids.every(has);
   if(!valid)break;s.res=resolveAct(i,sp,ids);s.stage='result'}break;
  case'chat':if(ph==='day'){const t=String(m.text||'').trim().slice(0,80);if(t){g.chat.push({i,t});g.chatN++;if(g.chat.length>30)g.chat.shift()}}break;
  case'extreq':if(ph==='day'&&!g.ext&&g.endAt-Date.now()<=EXT_OPEN+999&&Date.now()>=g.extCool){g.ext={votes:Array(g.N).fill(null),endAt:Date.now()+20000};g.ext.votes[i]=true;checkExt()}break;
@@ -255,7 +257,7 @@ function copyLink(){const u=location.href.split('?')[0].split('#')[0]+'?room='+V
 
 /* ================= 화면(클라이언트) ================= */
 function onView(v){v._at=Date.now();V=v;render()} // 받은 시각 기록: 같은 뷰로 다시 그려도 남은 시간이 되돌아가지 않게
-function render(){const v=V;if(!v)return;if(v.phase==='lobby'||v.phase==='night')closeNote();if(V.phase!==render.ph){closeZoom();render.ph=V.phase}if(v.phase!=='day')clearTimer();if(v.phase!=='vote')clearVT();
+function render(){const v=V;if(!v)return;if(v.phase!=='day'&&v.phase!=='vote')memoChip();if(v.phase==='lobby'||v.phase==='night')closeNote();if(V.phase!==render.ph){closeZoom();render.ph=V.phase}if(v.phase!=='day')clearTimer();if(v.phase!=='vote')clearVT();
  if(v.phase==='lobby'){LASTKEY='';RT++;XSTEP='';if(G||!ALL.some(c=>c.mode==='show'))showcase();lobbyPanel(v);return}
  ensureTable(v);
  ({night:renderNight,day:renderDay,vote:renderVote,result:renderResult})[v.phase](v)}
@@ -328,7 +330,7 @@ function renderNight(v){env(0);const me=v.me,key=`n|${v.gid}|${v.stage}`,waiting
   else if(r.k==='pair'){if(r.tid[0]==='p')KNOW.police={id:r.tid,pair:r.pair};else KNOW.medium={id:r.tid,pair:r.pair};applyKnow()}
   if(r.k==='peek'){}
   else if(r.k==='pair')h=`<h2>조사 결과</h2><div class=pair>${r.pair.map(k=>`<img src="${thumb(k)}">`).join('')}</div><p style="text-align:center">${esc(r.pre)}<br>${rcol(r.pair[0])} 또는 ${rcol(r.pair[1])} 입니다.<br><span class=sub>(둘 중 하나가 진짜입니다)</span></p>`;
-  else if(r.k==='tm'){KNOW.tm=r;h=`<h2>🃏 교환 예약</h2>${tmInfo(r.fool)}${r.a?`<p style="text-align:center"><b>${esc(r.a)}</b> ↔ <b>${esc(r.b)}</b><br>두 카드가 밤이 끝나면 맞바뀝니다.</p>`:'<p style="text-align:center">아무 카드도 바꾸지 않았습니다.</p>'}`}
+  else if(r.k==='tm'){KNOW.tm=r;h=`<h2>🃏 교환 예약</h2>${tmInfo(r.fool)}${r.a?`<p style="text-align:center"><b>${esc(r.a)}</b>의 카드를<br><b>${r.kind==='f'?'바닥 카드':'다른 플레이어'}</b> 중 무작위 1장과 맞바꿉니다.<br><span class=sub>(밤이 끝나면 적용 · 어느 카드인지는 나도 모릅니다)</span></p>`:'<p style="text-align:center">아무 카드도 바꾸지 않았습니다.</p>'}`}
   else if(r.k==='prof'){KNOW.prof=r.n;h=`<h2>🧠 프로파일링 결과</h2><div class=big style="color:${TCOL.solo}">${r.n}명</div><p style="text-align:center">플레이어 중 <b style="color:${TCOL.solo}">중립 카드</b>를 가진 사람은<br><b>${r.n}명</b>입니다.</p>`}
   else if(r.k==='det'){KNOW.det={role:r.role,floor:r.loc==='바닥'};applyKnow();h=`<h2>${rspan(r.role)} 추적</h2><div class=pair><img src="${thumb(r.role)}"></div><p style="text-align:center">${rcol(r.role)} 카드는 현재 <b>${r.loc}</b> 에 있습니다.</p>`}
   else h=`<h2>능력 사용 완료</h2><p>${esc(r.text)}</p>${r.extra?`<p style="color:#ffd36a">${esc(r.extra)}</p>`:''}`;
@@ -340,13 +342,10 @@ let TMS=null;
 const tmInfo=f=>`<div class=mynote>🤪 ${f?`<b style="color:${TCOL.citizen}">바보</b> 카드는 지금 ${f==='f'?'<b>바닥</b>에 있습니다.':'<b>플레이어 중 한 명</b>이 가지고 있습니다.'}`:`이번 판에는 <b style="color:${TCOL.citizen}">바보</b> 카드가 없습니다.`}</div>`;
 function tmLabel(id){const it=TMS&&TMS.sp.items.find(o=>o.id===id);return it?esc(it.label):id}
 function tmMark(){if(TMS&&TMS.a&&C[TMS.a]){C[TMS.a].glow=1;C[TMS.a].gcol=0xffb05a}}
-function tmStep(n,x){const t=TMS;if(!t)return;const sp=t.sp;PK=null;clearFx();sfx.tap();
+function tmStep(n){const t=TMS;if(!t)return;const sp=t.sp;PK=null;clearFx();sfx.tap();
  if(n===0){t.a=null;choose(sp.players,1,sp.title,id=>{t.a=id;tmStep(1)},'카드를 바꿀 플레이어를 고르세요. (자신 포함 · 카드를 탭해도 됩니다)');
   $('#ui .panel h3').insertAdjacentHTML('afterend',tmInfo(sp.fool));$('#ok').insertAdjacentHTML('afterend','<button class="btn ghost" onclick="tmSend([\'none\'])">카드를 바꾸지 않음</button>')}
- else if(n===1){tmMark();P(`<h3 style="margin-top:0">🃏 <b>${tmLabel(t.a)}</b>의 카드를…</h3>${tmInfo(sp.fool)}<button class="btn" onclick="tmStep(2,'f')">🂠 바닥 카드와 바꾸기</button><button class="btn" onclick="tmStep(2,'p')">👥 다른 플레이어와 바꾸기</button><button class="btn ghost" onclick="tmSend(['none'])">바꾸지 않기</button><button class="btn ghost" onclick="tmStep(0)">← 다른 플레이어 고르기</button>`)}
- else{const items=x==='f'?sp.floors:sp.players.filter(o=>o.id!==t.a);
-  choose(items,1,`🃏 <b>${tmLabel(t.a)}</b>와(과) 바꿀 ${x==='f'?'바닥 카드':'플레이어'}`,b=>tmSend([t.a,b]),'대상을 고르세요. (카드를 탭해도 됩니다)');tmMark();
-  $('#ok').insertAdjacentHTML('afterend','<button class="btn ghost" onclick="tmStep(1)">← 뒤로</button>')}}
+ else{tmMark();P(`<h3 style="margin-top:0">🃏 <b>${tmLabel(t.a)}</b>의 카드를…</h3>${tmInfo(sp.fool)}<button class="btn" onclick="tmSend([TMS.a,'f'])">🂠 바닥 카드 중 무작위와 바꾸기</button><button class="btn" onclick="tmSend([TMS.a,'p'])">👥 다른 플레이어 중 무작위와 바꾸기</button><button class="btn ghost" onclick="tmSend(['none'])">바꾸지 않기</button><button class="btn ghost" onclick="tmStep(0)">← 다른 플레이어 고르기</button>`)}}
 function tmSend(ids){PK=null;clearFx();TMS=null;sfx.tap();send({t:'pick',ids})}
 
 /* ---- 낮 : 태블릿=좌우 패널(왼쪽 진행·능력 / 오른쪽 채팅), 스마트폰=아래 패널(진행·채팅·능력 탭) ---- */
@@ -361,8 +360,12 @@ function manualHtml(v){const set=v&&v.deckAll?new Set(v.deckAll):null,keys=set?[
  return`<p class=sub style="margin:0">이번 판 직업이 먼저 나오고 빠진 직업은 흐리게 보입니다. 그림을 탭하면 크게 볼 수 있어요.</p>
  <h3>진영 및 승리 조건</h3><p style="margin:0;font-size:14px;line-height:1.6"><b style="color:${TCOL.mafia}">마피아 팀</b> 마피아 팀원이 플레이어 중에 있고, 마피아 팀 외 다른 사람이 처형되거나 아무도 처형되지 않으면 승리<br><b style="color:${TCOL.citizen}">시민 팀</b> 마피아 팀원을 처형하면 승리<br><b style="color:${TCOL.solo}">중립 팀</b> 각자의 조건 달성 시 승리<br><span class=sub>※ 승패는 밤이 끝난 뒤 최종적으로 들고 있는 카드 기준 · 동점이면 처형 없음</span></p>
  <h3>직업</h3>${keys.map(k=>{const R=ROLES[k];return`<div class="mr${set&&!set.has(k)?' off':''}"><img src="${thumb(k)}" onclick="zoomCard('${k}')"><div>${rcol(k)} <small style="color:${TCOL[R.t]}">${TEAM[R.t]}</small><br>${R.d}</div></div>`}).join('')}`}
+function memoChip(){const e=$('#mymemo');let t=[];
+ if(V&&(V.phase==='day'||V.phase==='vote')){if(KNOW.tm)t.push(`🃏 바보 카드: <b>${KNOW.tm.fool==='f'?'바닥':KNOW.tm.fool==='p'?'플레이어 중':'없음'}</b>`);if(KNOW.prof!=null)t.push(`🧠 중립 카드: <b>${KNOW.prof}명</b>`)}
+ if(!t.length){if(e)e.remove();return}
+ const h=t.map(x=>`<span>${x}</span>`).join('');if(e){if(e.innerHTML!==h)e.innerHTML=h}else document.body.insertAdjacentHTML('beforeend',`<div id="mymemo">${h}</div>`)}
 function dayInfo(v){let h='';const s=v.silenced;
- if(KNOW.tm)h+=`<div class=mynote>🃏 내 밤 행동 · 바보 카드: <b>${KNOW.tm.fool?(KNOW.tm.fool==='f'?'바닥':'플레이어 중'):'없음'}</b><br>${KNOW.tm.a?`교환: <b>${esc(KNOW.tm.a)}</b> ↔ <b>${esc(KNOW.tm.b)}</b>`:'교환하지 않음'}</div>`;
+ if(KNOW.tm)h+=`<div class=mynote>🃏 내 밤 행동 · ${KNOW.tm.a?`<b>${esc(KNOW.tm.a)}</b>의 카드 ↔ ${KNOW.tm.kind==='f'?'바닥 카드':'다른 플레이어'} 중 무작위 1장`:'교환하지 않음'}</div>`;
  if(KNOW.prof!=null)h+=`<div class=mynote>🧠 내 프로파일링 결과: 플레이어 중 <b style="color:${TCOL.solo}">중립 카드</b> <b>${KNOW.prof}명</b></div>`;
  if(s&&s.k==='p')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 검열 저주]</b> 발생!<br>📢 <b>${esc(s.name)}</b> 님은 밤사이 검열관에게 지목당했습니다.${s.idx===v.me?' <b>(바로 당신입니다!)</b>':''}<br>⚠️ 낮 토론 중 <b style="color:${TCOL.mafia}">직접 말할 수 없으며, 오직 글(채팅)으로만</b> 의사 전달이 가능합니다!</div>`;
  else if(s&&s.k==='f')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 저주]</b>가 [${esc(s.label)}] 카드를 향해 허공으로 흩어졌습니다.</div>`;
@@ -380,7 +383,7 @@ function dayShell(v){const ph=DAYPH,tabs=a=>`<div class="tabs">${a.map(([t,l])=>
    <div class="tb" data-t="0"><div class=dtop>${ring(70)}<div class=dtxt id="dtop"></div></div>${prog}</div><div class="tb" data-t="1">${manualHtml(v)}</div></div></div></div>
  <div id="rp" class="side rp${RFOLD?' fold':''}"><button class="rh" onclick="foldR(false)" aria-label="채팅 열기">💬<b class=unr></b></button><div class="sb">
   <div class="rhead"><b>💬 채팅</b><button class="hb" onclick="foldR(true)">닫기 ▶</button></div>${chat}</div></div>`}
-function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);const key=`d|${v.gid}`;const at=v._at||Date.now();DAYEND=at+v.remain;EXTCD=at+(v.extCool||0);
+function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);memoChip();const key=`d|${v.gid}`;const at=v._at||Date.now();DAYEND=at+v.remain;EXTCD=at+(v.extCool||0);
  if(LASTKEY!==key){LASTKEY=key;LASTCHAT=v.chatN;back();clearFx();
   if(DAYG!==v.gid){DAYG=v.gid;UNREAD=0;DAYTOTAL=Math.max(1,v.remain/1000);belled=false;warned=false;B10D=false;buzz(120)}
   DAYPH=isPhone();if(!DAYPH&&LTAB===2)LTAB=0;UI.innerHTML=dayShell(v);setTab(LTAB);updUnread();labelNotes()}
@@ -431,7 +434,7 @@ function drawVT(){const el=$('#vt'),left=Math.max(0,Math.ceil((VEND-Date.now())/
 function renderVote(v){env(1);VEND=(v._at||Date.now())+Math.max(0,v.tleft);VMODE=v.tmode;
  const st=v.vstage==='count'?'count':!v.voted?'vote':(v.special&&!v.done&&!v.extraDone)?'extra':'wait',key=`v|${v.gid}|${st}|${XSTEP}`;
  if(key===LASTKEY&&st!=='wait'&&st!=='count'){startVT();return}
- if(key!==LASTKEY)VWARN=false;LASTKEY=key;hud(`🗳 투표 · 방 ${v.code}`);back();clearFx();labelNotes();
+ if(key!==LASTKEY)VWARN=false;LASTKEY=key;hud(`🗳 투표 · 방 ${v.code}`);memoChip();back();clearFx();labelNotes();
  const vt='<p id="vt" class="vt"></p>',others=()=>v.names.map((n,j)=>({id:'p'+j,label:n})).filter(o=>o.id!=='p'+v.me);
  if(st==='vote'){buzz(120);choose([...v.names.map((n,j)=>({id:'p'+j,label:n+(j===v.me?' (나)':'')})),{id:'none',label:'아무도 처형하지 않음 (none)'}],1,'🗳 처형할 플레이어',id=>send({t:'vote',id}),'가장 마피아 같은 사람을 고르세요. 자신도 고를 수 있고, 마피아 팀이 없다고 판단되면 "아무도 처형하지 않음"을 고르세요. 투표는 비밀입니다.');UI.firstChild.insertAdjacentHTML('afterbegin',vt)}
  else if(st==='extra'){
