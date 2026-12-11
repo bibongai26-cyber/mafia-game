@@ -30,6 +30,8 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 .stp button:disabled{opacity:.3}
 .res em{display:inline}
 #npick{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:#121829;border:1px solid var(--gold);border-radius:16px;padding:14px;width:min(92vw,360px);max-height:80vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#npick .nref{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:0 0 8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)}#npick .nref img{width:30px;height:45px;border-radius:4px;cursor:pointer}
+.mynote{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(232,196,106,.1);border:1px solid rgba(232,196,106,.45);font-size:14px;line-height:1.55}
 #npick .chip img{width:20px;height:30px;vertical-align:middle;margin-right:4px;border-radius:3px}
 .lb .nt{display:block;text-align:center;margin-top:2px}.lb .nt img{width:16px;height:24px;margin:0 1px;border-radius:2px;vertical-align:middle}
 #extbox{margin:6px 0}

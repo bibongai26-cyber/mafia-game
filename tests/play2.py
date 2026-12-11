@@ -95,7 +95,17 @@ async def main():
         ok(await h.evaluate('V.phase')=='day','낮 진입')
         # 낮: 영매 후보 카드 확대
         x,y=await screen_xy(h,'ma');await h.mouse.click(x,y);await h.wait_for_timeout(400)
-        ok(await h.evaluate("!!document.querySelector('#zoom')"),'낮: 영매 후보 카드 탭 → 확대');await h.evaluate('closeZoom()')
+        ok(await h.evaluate("!!$('#npick') && $('#npick h3').innerText.includes('바닥 2') && document.querySelectorAll('#npick .nref img').length===2"),'낮: 영매 후보 카드 탭 → 바닥 2 추리 창(후보 2장 표시)')
+        await h.screenshot(path=OUT+MODE+'_medium_note.png')
+        await h.evaluate("$('#npick .nref img').click()");await h.wait_for_timeout(500);ok(await h.evaluate("!!$('#zoom') && !!$('#npick')"),'추리 창의 후보 그림 탭 → 확대');await h.evaluate('closeZoom()')
+        await h.evaluate("document.querySelector('#npick .chip').click();saveNote()");await h.wait_for_timeout(200)
+        ok(await h.evaluate("!!NOTES.f1 && $('#lb-f1 .nt img')!==null"),'영매 바닥 추리 저장 → 바닥 이름표에 표시')
+        # 내 카드 탭 → 블러핑 기록
+        x,y=await screen_xy(h,'p0');await h.mouse.click(x,y);await h.wait_for_timeout(400)
+        ok(await h.evaluate("!!$('#npick') && $('#npick h3').innerText.includes('블러핑') && $('#npick .nref').innerText.includes('영매')"),'내 카드 탭 → 블러핑 기록 창(진짜 카드 표시)')
+        await h.screenshot(path=OUT+MODE+'_bluff_note.png')
+        await h.evaluate("[...document.querySelectorAll('#npick .chip')].find(b=>b.dataset.k==='police').click();saveNote()");await h.wait_for_timeout(200)
+        ok(await h.evaluate("JSON.stringify(NOTES.p0)==='[\"police\"]' && $('#lb-p0 .nt').innerText.includes('🗣')"),'블러핑 기록 저장 → 내 이름표에 🗣 표시')
         # 검열관 행동 목록에 바닥 카드가 없어야 함 / 태블릿 패널 글씨 줄바꿈
         ok(await h.evaluate("(()=>{const g=__dbg.HS.G;const i=g.roles?0:0;const saved=g.hold;let okAll=true;for(let k=0;k<g.N;k++){const o=g.hold['p'+k];g.hold['p'+k]='censor';const sp=__dbg.actSpec(k);g.hold['p'+k]=o;if(!sp||sp.items.some(x=>x.id[0]==='f')||!sp.items.some(x=>x.id==='none'))okAll=false}return okAll})()"),'검열관: 바닥 카드 선택 불가')
         ok(await h.evaluate("getComputedStyle(document.body).whiteSpace!=='nowrap'"),'본문 글씨 줄바꿈 가능(body.tab 스타일 누출 없음)')
@@ -118,7 +128,7 @@ async def main():
             ok(await h.evaluate("$('#extbtn').disabled"),'남은 5분: 연장 버튼 비활성')
             await h.screenshot(path=OUT+'phone_day_tab0.png')
             await h.click('.tab[data-t="1"]');await h.wait_for_timeout(300)
-            ok(await h.evaluate("document.querySelectorAll('#lp .tb:last-child .mr').length===11 && $('#lp .tb:last-child').innerText.includes('진영 및 승리 조건')"),'능력 탭 = 직업 매뉴얼(11종)')
+            ok(await h.evaluate("document.querySelectorAll('#lp .tb:last-child .mr').length===12 && $('#lp .tb:last-child').innerText.includes('진영 및 승리 조건')"),'능력 탭 = 직업 매뉴얼(12종)')
             await h.screenshot(path=OUT+'phone_day_tab1.png')
             await h.evaluate("document.querySelector('#lp .tb:last-child .mr img').click()");await h.wait_for_timeout(300);ok(await h.evaluate("!!$('#zoom')"),'매뉴얼 그림 탭 → 확대');await h.evaluate('closeZoom()')
             await h.click('.tab[data-t="0"]')
@@ -146,7 +156,7 @@ async def main():
             await h.click('.lmini');await h.wait_for_timeout(400)
             await h.screenshot(path=OUT+'day_left_tab0.png')
             await h.click('.tab[data-t="1"]');await h.wait_for_timeout(300)
-            ok(await h.evaluate("document.querySelectorAll('#lp .tb:last-child .mr').length===11"),'능력 탭 = 직업 매뉴얼(11종)')
+            ok(await h.evaluate("document.querySelectorAll('#lp .tb:last-child .mr').length===12"),'능력 탭 = 직업 매뉴얼(12종)')
             await h.screenshot(path=OUT+'day_left_tab1.png')
             await h.click('.tab[data-t="0"]')
             # 채팅: 오른쪽 접힘 상태에서 새 메시지 → 배지
@@ -216,6 +226,39 @@ async def main():
         await h.screenshot(path=OUT+MODE+'_result_civloss.png');await h.evaluate("LASTKEY='';render()")
         await h.click('text=상세 직업 확인');await h.wait_for_timeout(5000);await h.screenshot(path=OUT+'final.png')
         ok('위장' in await h.evaluate("document.querySelector('#ui').innerText"),'정산표 표시')
+        # ---- 말썽쟁이 · 프로파일러 (서버 판정) ----
+        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,o={...g.hold},om={...g.mask},out={};
+          g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'};out.floor=D.actSpec(1).fool;
+          g.hold={p0:'fool',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'};out.player=D.actSpec(1).fool;
+          g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'};out.none=D.actSpec(1).fool;
+          g.hold={p0:'medium',p1:'fool',p2:'citizen',f0:'mafia',f1:'troublemaker',f2:'madman'};g.mask={p1:'troublemaker'};const fs=D.actSpec(1);out.foolKind=fs.kind;out.foolInfo=fs.fool;
+          g.swap=null;D.resolveAct(1,fs,['p0','f0']);out.foolSwap=g.swap;
+          g.hold.p1='troublemaker';const sp=D.actSpec(1);D.resolveAct(1,sp,['p2','f2']);out.swap=g.swap;g.swap=null;D.resolveAct(1,sp,['none']);out.noSwap=g.swap;
+          g.hold={p0:'madman',p1:'profiler',p2:'stalker',f0:'mafia',f1:'sorcerer',f2:'citizen'};g.roles=['madman','profiler','stalker','mafia','sorcerer','citizen'];out.profKind=D.actSpec(1).kind;out.prof=D.resolveAct(1,D.actSpec(1),[]).n;
+          g.hold.p1='fool';g.mask={p1:'profiler'};const fn=new Set();for(let k=0;k<200;k++)fn.add(D.resolveAct(1,D.actSpec(1),[]).n);out.foolProf=[...fn].sort();
+          g.hold=o;g.mask=om;return out})()""")
+        print('tm/prof',r)
+        ok(r['floor']=='f' and r['player']=='p' and r['none'] is None,'말썽쟁이: 바보 위치(바닥/플레이어/없음)')
+        ok(r['foolKind']=='tm' and r['foolInfo']=='f' and r['foolSwap'] is None,'바보(위장 말썽쟁이): 틀린 위치 + 교환 없음')
+        ok(r['swap']==['p2','f2'] and r['noSwap'] is None,'말썽쟁이: 고른 두 카드 교환 예약 / 안 바꾸기')
+        ok(r['profKind']=='prof' and r['prof']==2,'프로파일러: 플레이어 중 중립 2명')
+        ok(len(r['foolProf'])>0 and 2 not in r['foolProf'] and all(0<=x<=2 for x in r['foolProf']),'바보(위장 프로파일러): 틀린 수 '+str(r['foolProf']))
+        ok(await h.evaluate("['troublemaker','profiler'].every(k=>CPOOL.includes(k)) && TEAM_CIT.has('profiler')"),'바보 위장 후보에 말썽쟁이·프로파일러 포함')
+        # 서버 검증: 잘못된 교환 요청 거부
+        r=await h.evaluate("""(()=>{const D=__dbg,HS=D.HS,g=HS.G,res=[];HS.phase='night';g.hold={p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'};g.swap=null;
+          for(const ids of [['p0','p0'],['f0','p0'],['p0'],['p0','zz'],['p0','f1']]){g.ns[1].stage='action';D.hostHandle(1,{t:'pick',ids});res.push(g.ns[1].stage)}
+          const sw=g.swap;HS.phase='result';return [res,sw]})()""")
+        print('tm validate',r);ok(r[0]==['action']*4+['result'] and r[1]==['p0','f1'],'말썽쟁이: 잘못된 교환 거부, 올바른 교환 수락')
+        # 말썽쟁이 화면 흐름 (send 가로채기)
+        r=await c1.evaluate("""(async()=>{const o=send;let msg=null;send=m=>{msg=m};const w=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
+          TMS={sp:{kind:'tm',title:'🃏 말썽쟁이',fool:'p',players:[{id:'p0',label:'방장'},{id:'p1',label:'둘 (나)'},{id:'p2',label:'셋'}],floors:[{id:'f0',label:'바닥 1'},{id:'f1',label:'바닥 2'}],items:[]},a:null};TMS.sp.items=[...TMS.sp.players,...TMS.sp.floors];const SP=TMS.sp;
+          tmStep(0);await w(50);out.push($('#ui').innerText.includes('플레이어 중 한 명이'));tap('p2');okPick();await w(50);
+          out.push($('#ui').innerText.includes('바닥 카드와 바꾸기')&&$('#ui').innerText.includes('다른 플레이어와 바꾸기')&&$('#ui').innerText.includes('바꾸지 않기'));
+          [...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바닥 카드와')).click();await w(50);out.push(document.querySelectorAll('#ui .chip').length===2);tap('f1');okPick();out.push(JSON.stringify(msg.ids));
+          TMS={sp:SP,a:null};tmStep(0);tap('p0');okPick();[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('다른 플레이어')).click();await w(50);out.push([...document.querySelectorAll('#ui .chip')].map(b=>b.dataset.id).join());
+          [...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('뒤로')).click();await w(50);[...document.querySelectorAll('#ui .btn')].find(b=>b.innerText.includes('바꾸지 않기')).click();out.push(JSON.stringify(msg.ids));
+          send=o;return out})()""")
+        print('tm ui',r);ok(r[:3]==[True,True,True] and r[3]=='["p2","f1"]' and r[4]=='p1,p2' and r[5]=='["none"]','말썽쟁이 화면: 바보 위치 → 플레이어 → 바닥/플레이어/안 바꿈 → 대상')
         await br.close()
     print('FAILS',len(fails),fails)
 asyncio.run(main())
