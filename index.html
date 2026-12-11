@@ -467,7 +467,7 @@ function actSpec(i){const g=HS.G,id='p'+i,r=hApp(id),my=g.hold[id];
  if(r==='police')return{kind:'police',title:'🔍 조사할 플레이어',sub:'정체를 조사할 플레이어를 고르세요.',items:pIt(id),n:1};
  if(r==='medium')return{kind:'medium',title:'🔮 조사할 바닥 카드',sub:'확인할 바닥 카드를 고르세요.',items:fIt(),n:1};
  if(r==='detective'){const ch=detChoices(my);return ch.length?{kind:'det',title:'🕵️ 추적할 직업',sub:'위치를 알고 싶은 직업을 고르세요.',items:ch.map(k=>({id:k,label:ROLES[k].n})),n:1}:{kind:'nodet',title:'🕵️ 탐정',sub:'조사할 수 있는 연계 직업이 이번 판에 존재하지 않습니다.',items:[],n:0}}
- if(r==='troublemaker'){const fid=Object.keys(g.hold).find(x=>g.hold[x]==='fool'),tr=fid?fid[0]:null,fool=my==='fool'?(tr==='p'?'f':'p'):tr; // 바보가 말썽쟁이로 위장했으면 실제 위치(바닥/플레이어)의 반대를 들음
+ if(r==='troublemaker'){const fid=Object.keys(g.hold).find(x=>g.hold[x]==='fool'),tr=fid?fid[0]:null,fool=my==='fool'?((g.tmHint=g.tmHint||{})[id]=g.tmHint[id]||rnd(['f','p'])):tr; // 바보가 말썽쟁이로 위장했으면 바닥/플레이어 중 무작위로 들음
   return{kind:'tm',title:'🃏 말썽쟁이',fool,players:pIt(),items:pIt(),n:2}}
  if(r==='profiler')return{kind:'prof',title:'🧠 프로파일링',sub:'플레이어 중 <b style="color:#8fb8ff">중립 카드</b>(광인·스토커·주술사)를 가진 사람이 몇 명인지 확인합니다.',items:[],n:0};
  return null}

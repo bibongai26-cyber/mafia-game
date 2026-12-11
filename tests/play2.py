@@ -233,7 +233,7 @@ async def main():
           out.player=T({p0:'fool',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'}).fool;
           out.none=T({p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'police',f2:'madman'}).fool;
           // 바보 말썽쟁이: 실제 위치(자신=플레이어)의 반대 = 바닥. 바보가 항상 자기 자신이므로 같은 결과
-          const fs=T({p0:'medium',p1:'fool',p2:'citizen',f0:'mafia',f1:'troublemaker',f2:'madman'},{p1:'troublemaker'});out.foolKind=fs.kind;out.foolInfo=fs.fool;
+          const fs=T({p0:'medium',p1:'fool',p2:'citizen',f0:'mafia',f1:'troublemaker',f2:'madman'},{p1:'troublemaker'});out.foolKind=fs.kind;out.foolInfo=fs.fool;const fh=new Set();for(let k=0;k<200;k++){delete g.tmHint;fh.add(D.actSpec(1).fool)}out.foolHints=[...fh].sort();delete g.tmHint;const st=new Set();for(let k=0;k<50;k++)st.add(D.actSpec(1).fool);out.foolStable=st.size;delete g.tmHint;
           g.swap=null;D.resolveAct(1,fs,['p0','f']);out.foolSwap=g.swap;
           // 진짜 말썽쟁이: 종류만 고르고 상대는 무작위 (바닥 / 다른 플레이어)
           const sp=T({p0:'medium',p1:'troublemaker',p2:'citizen',f0:'mafia',f1:'fool',f2:'madman'});const fl=new Set(),pl=new Set();let selfHit=0;
@@ -250,7 +250,7 @@ async def main():
           g.hold=o;g.mask=om;g.roles=oR;return out})()""")
         print('tm/prof',r)
         ok(r['floor']=='f' and r['player']=='p' and r['none'] is None,'말썽쟁이: 바보 위치(바닥/플레이어/없음)')
-        ok(r['foolKind']=='tm' and r['foolInfo']=='f' and r['foolSwap'] is None,'바보(위장 말썽쟁이): 실제 위치(플레이어)의 반대=바닥 + 교환 없음')
+        ok(r['foolKind']=='tm' and r['foolHints']==['f','p'] and r['foolStable']==1 and r['foolSwap'] is None,'바보(위장 말썽쟁이): 바보 위치 무작위(바닥/플레이어), 한 판 동안 고정 + 교환 없음')
         ok(r['fl']==['f0','f1','f2'] and r['pl']==['p0','p1'] and r['selfHit']==0,'말썽쟁이: 바닥/다른 플레이어 중 무작위 상대 (자기 자신 제외)')
         ok(r['res']=='a,fool,k,kind' and r['noSwap'] is None,'말썽쟁이: 결과에 상대 카드 정보 없음 / 안 바꾸기')
         ok(r['p1']==['prof',[2]],'프로파일러: 플레이어 중 중립 2명')
