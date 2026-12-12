@@ -66,6 +66,8 @@ select{padding:9px;border-radius:10px;background:#1a2040;color:#fff;border:1px s
 .codebox b{font:400 calc(35px*var(--fz,1)) 'Black Han Sans',sans-serif;letter-spacing:6px;color:#fff3cf}
 .note{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,80,100,.12);border:1px solid rgba(255,107,129,.5);font-size:calc(14px*var(--fz,1));line-height:1.55}
 #chatlog{max-height:110px;overflow-y:auto;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.28);font-size:calc(14px*var(--fz,1));touch-action:pan-y}
+#reopen{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;margin:0;padding:12px 22px;z-index:6}
+.chrow{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;touch-action:pan-x}.chb{flex:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;border-radius:99px;padding:5px 11px;font-size:calc(13px*var(--fz,1));font-weight:700}.chb.on{background:var(--gold);color:#241a05;border-color:var(--gold)}.chb.dmb.on{background:#b9a2ff;border-color:#b9a2ff}.cb{display:inline-block;min-width:16px;margin-left:4px;padding:0 4px;border-radius:99px;background:#ff3b4e;color:#fff;font-size:calc(11px*var(--fz,1));line-height:16px;text-align:center}.cm.dm b{color:#c8b6ff}
 .cm{margin:2px 0;word-break:break-all}.cm b{color:var(--gold);margin-right:4px}
 .banner{text-align:center;margin:10px 0 4px;padding:12px 8px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));font:400 calc(17px*var(--fz,1)) 'Black Han Sans',sans-serif;letter-spacing:1px}
 .banner>span{display:block;margin-top:6px;font-size:calc(23px*var(--fz,1))}.banner>span span{display:inline}
@@ -490,7 +492,7 @@ function resolveAct(i,sp,ids){const g=HS.G,id='p'+i,my=g.hold[id],t=ids[0];
  }return{k:'note',text:''}}
 function checkNight(){const g=HS.G;if(HS.phase!=='night'||!g.ns.every(s=>s.stage==='done'))return;
  if(g.swap){const[a,b]=g.swap;[g.hold[a],g.hold[b]]=[g.hold[b],g.hold[a]]}
- HS.phase='day';g.endAt=Date.now()+HS.cfg.min*60000;g.chat=[];g.chatN=0;g.order=shuffle(Array.from({length:g.N},(_,j)=>j))}
+ HS.phase='day';g.endAt=Date.now()+HS.cfg.min*60000;g.chat=[];g.chatN=0;g.dm=[];g.dmc={};g.order=shuffle(Array.from({length:g.N},(_,j)=>j))}
 
 /* ---- 투표 ---- */
 function startVote(){const g=HS.G,now=Date.now(),c=HS.cfg;HS.phase='vote';g.stalkTarget=null;g.sorcWin=[];
@@ -505,7 +507,8 @@ function stepVote(){if(!HS||HS.phase!=='vote')return false;const g=HS.G,vt=g.vot
   if(vt.vs.every(s=>s.done)){vt.vstage='count';vt.countAt=now+RESULT_COUNT*1000;ch=true}}
  else if(now>=vt.countAt){finishVote();ch=true}
  return ch}
-function finishVote(){const g=HS.G;g.result=judgeCore({N:g.N,hold:g.hold,votes:g.vote.vs.map(s=>s.vote),stalkTarget:g.stalkTarget,sorcWinners:g.sorcWin});HS.phase='result'}
+function finishVote(){const g=HS.G;g.result=judgeCore({N:g.N,hold:g.hold,votes:g.vote.vs.map(s=>s.vote),stalkTarget:g.stalkTarget,sorcWinners:g.sorcWin});HS.phase='result';
+ HS.players.forEach((p,i)=>{p.rec=p.rec||{w:0,l:0};g.result.winners.includes(i)?p.rec.w++:p.rec.l++}); g.votesLog=g.vote.vs.map(s=>s.vote)}
 
 /* 원본 [결과 정산] 로직의 순수 함수 판 : 투표('p#'|'none') → 처형 · 배너 · 승자 */
 function judgeCore({N,hold,votes,stalkTarget,sorcWinners}){
@@ -542,6 +545,9 @@ function hostHandle(i,m){if(!HS||!m||typeof m!=='object')return;const g=HS.G,ph=
   const valid=sp.kind==='tm'?(ids.length===1&&ids[0]==='none')||(ids.length===2&&has(ids[0])&&(ids[1]==='f'||ids[1]==='p')):ids.length===sp.n&&new Set(ids).size===ids.length&&ids.every(has);
   if(!valid)break;s.res=resolveAct(i,sp,ids);s.stage='result'}break;
  case'chat':if(ph==='day'){const t=String(m.text||'').trim().slice(0,80);if(t){g.chat.push({i,t});g.chatN++;if(g.chat.length>30)g.chat.shift()}}break;
+ case'dm':if(ph==='day'){const to=Number(m.to),t=String(m.text||'').trim().slice(0,80);
+  if(t&&Number.isInteger(to)&&to>=0&&to<g.N&&to!==i&&HS.players[to]){const k=Math.min(i,to)+'-'+Math.max(i,to),id=g.dmc[k]=(g.dmc[k]||0)+1; // 쌍마다 따로 번호를 매김(다른 사람의 대화량이 새지 않게)
+   g.dm.push({f:i,to,t,id,k});const mine=g.dm.filter(x=>x.k===k);if(mine.length>40)g.dm.splice(g.dm.indexOf(mine[0]),1)}}break;
  case'extreq':if(ph==='day'&&!g.ext&&g.endAt-Date.now()<=EXT_OPEN+999&&Date.now()>=g.extCool){g.ext={votes:Array(g.N).fill(null),endAt:Date.now()+20000};g.ext.votes[i]=true;checkExt()}break;
  case'extvote':if(ph==='day'&&g.ext&&g.ext.votes[i]===null){g.ext.votes[i]=!!m.yes;checkExt()}break;
  case'tovote':if(i===0&&ph==='day')startVote();break;
@@ -572,11 +578,12 @@ function viewFor(i){const g=HS.G,v={code:HS.code,phase:HS.phase,me:i,isHost:i===
  v.gid=g.gid;v.N=g.N;v.F=g.F;v.deckAll=g.deckRoles;
  if(HS.phase==='night'){const s=g.ns[i];v.stage=s.stage;v.doneCount=g.ns.filter(x=>x.stage==='done').length;v.myRole=hApp('p'+i);
   if(s.stage==='reveal')v.hasAction=!!actSpec(i);if(s.stage==='action')v.spec=actSpec(i);if(s.stage==='result')v.res=s.res}
- else if(HS.phase==='day'){v.remain=Math.max(0,g.endAt-Date.now());const dc={};g.roles.forEach(r=>dc[r]=(dc[r]||0)+1);v.deck=dc;v.silenced=silView(g);v.chat=g.chat;v.chatN=g.chatN;v.order=g.order;v.extMsg=g.extMsg;v.extCool=Math.max(0,g.extCool-Date.now());
+ else if(HS.phase==='day'){v.remain=Math.max(0,g.endAt-Date.now());const dc={};g.roles.forEach(r=>dc[r]=(dc[r]||0)+1);v.deck=dc;v.silenced=silView(g);v.chat=g.chat;v.chatN=g.chatN;v.dm=g.dm.filter(x=>x.f===i||x.to===i); // 비밀 채팅은 당사자에게만 보냄
+  v.order=g.order;v.extMsg=g.extMsg;v.extCool=Math.max(0,g.extCool-Date.now());
   if(g.ext){const on=HS.players.filter(p=>p.online).length;v.ext={left:Math.max(0,g.ext.endAt-Date.now()),my:g.ext.votes[i],n:g.ext.votes.filter((x,j)=>x!==null&&HS.players[j].online).length,tot:on}}else v.ext=null}
  else if(HS.phase==='vote'){const vt=g.vote,s=vt.vs[i],now=Date.now();v.vstage=vt.vstage;v.voted=s.voted;v.timeout=s.timeout;v.special=s.special;v.extraDone=s.extraDone;v.done=s.done;v.doneCount=vt.vs.filter(x=>x.done).length;v.deckRoles=g.deckRoles;
   if(vt.vstage==='count'){v.tmode='count';v.tleft=vt.countAt-now}else if(!s.voted||(s.special&&!s.done)){v.tmode='vote';v.tleft=s.deadline-now}else if(!s.done){v.tmode='wait';v.tleft=s.doneAt-now}else{v.tmode='none';v.tleft=0}}
- else{v.final=g.hold;v.init=g.init;v.mask=g.mask;v.res=g.result;v.silenced=g.silenced}
+ else{v.final=g.hold;v.init=g.init;v.mask=g.mask;v.res=g.result;v.silenced=g.silenced;v.votes=g.votesLog||[];v.stalkTarget=g.stalkTarget;v.rec=HS.players.map(p=>p.rec||{w:0,l:0})}
  return v}
 function broadcast(){if(!HS)return;HS.players.forEach((p,i)=>{const v=viewFor(i);if(i===0)onView(v);else if(p.conn&&p.online){try{p.conn.send({t:'view',v})}catch(_){}}})}
 
@@ -650,11 +657,11 @@ function copyLink(){const u=location.href.split('?')[0].split('#')[0]+'?room='+V
 
 /* ================= 화면(클라이언트) ================= */
 function onView(v){v._at=Date.now();V=v;render()} // 받은 시각 기록: 같은 뷰로 다시 그려도 남은 시간이 되돌아가지 않게
-function render(){const v=V;if(!v)return;if(v.phase!=='day'&&v.phase!=='vote')memoChip();if(v.phase==='lobby'||v.phase==='night')closeNote();if(V.phase!==render.ph){closeZoom();render.ph=V.phase}if(v.phase!=='day')clearTimer();if(v.phase!=='vote')clearVT();
+function render(){const v=V;if(!v)return;if(v.phase!=='result'){const rb=$('#reopen');if(rb)rb.remove()}if(v.phase!=='day'&&v.phase!=='vote')memoChip();if(v.phase==='lobby'||v.phase==='night')closeNote();if(V.phase!==render.ph){closeZoom();render.ph=V.phase}if(v.phase!=='day')clearTimer();if(v.phase!=='vote')clearVT();
  if(v.phase==='lobby'){LASTKEY='';RT++;XSTEP='';if(G||!ALL.some(c=>c.mode==='show'))showcase();lobbyPanel(v);return}
  ensureTable(v);
  ({night:renderNight,day:renderDay,vote:renderVote,result:renderResult})[v.phase](v)}
-function ensureTable(v){if(G&&G.gid===v.gid)return;clearCards();clearFx();closeNote();PK=null;LASTKEY='';XSTEP='';KNOW={};NOTES={};LFOLD=true;RFOLD=true;LTAB=0;UNREAD=0;closeB10();LASTEXT=v.extMsg?v.extMsg.seq:0;const gid=v.gid;
+function ensureTable(v){if(G&&G.gid===v.gid)return;clearCards();clearFx();closeNote();PK=null;LASTKEY='';XSTEP='';KNOW={};NOTES={};CHCH='all';DMLAST={};DMUN={};LFOLD=true;RFOLD=true;LTAB=0;UNREAD=0;closeB10();LASTEXT=v.extMsg?v.extMsg.seq:0;const gid=v.gid;
  G={gid,N:v.N,F:v.F,me:v.me,names:v.names.map((n,i)=>i===v.me?n+' (나)':n)};
  const ids=[...Array.from({length:v.N},(_,i)=>'p'+i),...Array.from({length:v.F},(_,j)=>'f'+j)];ids.forEach(id=>mkCard(id));mkLabels();layout();setView('table');env(0);
  ids.forEach((id,k)=>setTimeout(()=>{if(!G||G.gid!==gid||!C[id])return;C[id].dealt=true;C[id].home=C[id].dest;sfx.deal()},300+k*140))}
@@ -742,7 +749,7 @@ function tmStep(n){const t=TMS;if(!t)return;const sp=t.sp;PK=null;clearFx();sfx.
 function tmSend(ids){PK=null;clearFx();TMS=null;sfx.tap();send({t:'pick',ids})}
 
 /* ---- 낮 : 태블릿=좌우 패널(왼쪽 진행·능력 / 오른쪽 채팅), 스마트폰=아래 패널(진행·채팅·능력 탭) ---- */
-let LFOLD=true,RFOLD=true,LTAB=0,UNREAD=0,EXTCD=0,B10D=false,DAYPH=false,DAYG=0;
+let CHCH='all',DMLAST={},DMUN={},LFOLD=true,RFOLD=true,LTAB=0,UNREAD=0,EXTCD=0,B10D=false,DAYPH=false,DAYG=0;
 const deckStr=d=>ROLE_KEYS.filter(k=>d[k]).map(k=>`${rcol(k)}${d[k]>1?'×'+d[k]:''}`).join(', ');
 const ring=w=>`<svg viewBox="0 0 120 120" width="${w}" style="flex:none"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/><circle class="rgv" cx="60" cy="60" r="52" fill="none" stroke="#e8c46a" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.7" transform="rotate(-90 60 60)"/><text class="tmv" x="60" y="71" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">0:00</text></svg>`;
 const orderHtml=v=>v.order?`<p style="margin:0 0 8px">📢 추천 발언 순서<br>${v.order.map(i=>`<b>${esc(v.names[i])}</b>`).join(' ➔ ')}</p>`:'';
@@ -763,11 +770,17 @@ function dayInfo(v){let h='';const s=v.silenced;
  if(s&&s.k==='p')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 검열 저주]</b> 발생!<br>📢 <b>${esc(s.name)}</b> 님은 밤사이 검열관에게 지목당했습니다.${s.idx===v.me?' <b>(바로 당신입니다!)</b>':''}<br>⚠️ 낮 토론 중 <b style="color:${TCOL.mafia}">직접 말할 수 없으며, 오직 글(채팅)으로만</b> 의사 전달이 가능합니다!</div>`;
  else if(s&&s.k==='f')h+=`<div class=note>🤫 <b style="color:${TCOL.mafia}">[검열관의 저주]</b>가 [${esc(s.label)}] 카드를 향해 허공으로 흩어졌습니다.</div>`;
  return h}
-const chatHtml=v=>v.chat.length?v.chat.map(m=>`<div class=cm><b>${esc(v.names[m.i]||'?')}</b> ${esc(m.t)}</div>`).join(''):'<div class=cm style="opacity:.5">아직 채팅이 없습니다.</div>';
+const dmTh=(v,j)=>(v.dm||[]).filter(m=>m.f===j||m.to===j);
+const chatHtml=v=>{if(CHCH==='all')return v.chat.length?v.chat.map(m=>`<div class=cm><b>${esc(v.names[m.i]||'?')}</b> ${esc(m.t)}</div>`).join(''):'<div class=cm style="opacity:.5">아직 채팅이 없습니다.</div>';
+ const th=dmTh(v,CHCH);return th.length?th.map(m=>`<div class="cm dm"><b>${m.f===v.me?'나':esc(v.names[m.f]||'?')}</b> ${esc(m.t)}</div>`).join(''):`<div class=cm style="opacity:.5">${esc(v.names[CHCH]||'?')}님과의 비밀 채팅입니다. 두 사람에게만 보입니다.</div>`};
+const chHtml=v=>`<button class="chb${CHCH==='all'?' on':''}" onclick="setCh('all')">💬 전체${UNREAD?`<b class=cb>${UNREAD>9?'9+':UNREAD}</b>`:''}</button>`+v.names.map((n,j)=>j===v.me?'':`<button class="chb dmb${CHCH===j?' on':''}" onclick="setCh(${j})">🤫 ${esc(n)}${DMUN[j]?`<b class=cb>${DMUN[j]>9?'9+':DMUN[j]}</b>`:''}</button>`).join('');
+function drawChat(v){v=v||V;if(!v||v.phase!=='day')return;setH('#chch',chHtml(v));const cl=$('#chatlog');if(cl){const h=chatHtml(v);if(cl._h!==h){const stick=cl.scrollTop+cl.clientHeight>=cl.scrollHeight-30;cl.innerHTML=h;cl._h=h;if(stick)cl.scrollTop=cl.scrollHeight}}
+ const i=$('#cin');if(i){const ph=CHCH==='all'?'채팅 입력 (모두에게)':`🤫 ${v.names[CHCH]||''}에게만 보이는 비밀 채팅`;if(i.placeholder!==ph)i.placeholder=ph}}
+function setCh(c){CHCH=c;if(c==='all')UNREAD=0;else DMUN[c]=0;updUnread();drawChat();const cl=$('#chatlog');if(cl)cl.scrollTop=cl.scrollHeight;const i=$('#cin');if(i)i.focus()}
 const chatHidden=()=>DAYPH?(LFOLD||LTAB!==2):RFOLD;
 function dayShell(v){const ph=DAYPH,tabs=a=>`<div class="tabs">${a.map(([t,l])=>`<button class="tab" data-t="${t}" onclick="setTab(${t})">${l}</button>`).join('')}</div>`,
  prog=`${ph?'<div class=dtxt id="dorder"></div>':''}<div id="dayinfo"></div><div id="extbox"></div>${v.isHost?`<button class="btn" onclick="send({t:'tovote'})">토론 종료 → 투표</button>`:'<p class=sub style="text-align:center;margin:8px 0 0">방장이 토론을 마치거나 시간이 끝나면 투표가 시작됩니다.</p>'}`,
- chat=`<div id="chatlog"></div><div class="cinrow"><input class="in" id="cin" maxlength="80" placeholder="채팅 입력" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" onclick="sendChat()">전송</button></div>`;
+ chat=`<div id="chch" class="chrow"></div><div id="chatlog"></div><div class="cinrow"><input class="in" id="cin" maxlength="80" placeholder="채팅 입력 (모두에게)" onkeydown="if(event.key==='Enter')sendChat()"><button class="btn" onclick="sendChat()">전송</button></div>`;
  if(ph)return`<div id="lp" class="panel dayp${LFOLD?' fold':''}"><div class="dtop" onclick="if(LFOLD)foldL(false)">${ring(64)}<div class=dtxt id="dtop"></div><button class="hb" onclick="event.stopPropagation();foldL(!LFOLD)"><span class=fa></span><b class=unr></b></button></div>
   <div class="lfull">${tabs([[0,'⏱ 진행'],[2,'💬 채팅<b class=unr></b>'],[1,'📖 능력']])}<div class="tb" data-t="0">${prog}</div><div class="tb" data-t="2">${chat}</div><div class="tb" data-t="1">${manualHtml(v)}</div></div></div>`;
  return`<div id="lp" class="side lp${LFOLD?' fold':''}"><div class="sb">
@@ -783,9 +796,11 @@ function renderDay(v){env(1);hud(`☀️ 낮 · 토론 · 방 ${v.code}`);memoCh
  setH('#dtop',dayTop(v,!DAYPH));if(DAYPH)setH('#dorder',orderHtml(v));setH('#mdeck',miniDeck(v));setH('#dayinfo',dayInfo(v));
  if(v.ext&&v.ext.my===null){if(!EXTAUTO){EXTAUTO=true;foldL(false);setTab(0)}}else if(!v.ext)EXTAUTO=false;
  if(v.chatN>LASTCHAT){const nw=v.chat.slice(-Math.min(v.chat.length,v.chatN-LASTCHAT)).filter(m=>m.i!==v.me);if(chatHidden()&&nw.length){UNREAD+=nw.length;const m=nw[nw.length-1];if(SET.chatToast)toast('💬 '+(v.names[m.i]||'?')+': '+m.t);updUnread()}}LASTCHAT=v.chatN;
- setH('#extbox',extHtml(v));updExt(Math.max(0,Math.ceil((DAYEND-Date.now())/1000)));
+ {const first=!('_ok' in DMLAST);DMLAST._ok=1;v.names.forEach((n,j)=>{if(j===v.me)return;const th=dmTh(v,j),mx=th.reduce((a,m)=>Math.max(a,m.id),0),last=DMLAST[j]||0;
+  if(!first&&mx>last){const nw=th.filter(m=>m.f===j&&m.id>last);if(nw.length&&(chatHidden()||CHCH!==j)){DMUN[j]=(DMUN[j]||0)+nw.length;if(SET.chatToast)toast('🤫 '+n+': '+nw[nw.length-1].t)}}DMLAST[j]=mx})}
+ updUnread();setH('#extbox',extHtml(v));updExt(Math.max(0,Math.ceil((DAYEND-Date.now())/1000)));
  if(v.extMsg&&v.extMsg.seq>LASTEXT){LASTEXT=v.extMsg.seq;toast(v.extMsg.text);v.extMsg.ok?sfx.bell():sfx.tap()}
- const cl=$('#chatlog');if(cl){const stick=cl.scrollTop+cl.clientHeight>=cl.scrollHeight-30;cl.innerHTML=chatHtml(v);if(stick)cl.scrollTop=cl.scrollHeight}
+ drawChat(v);
  clearFx();if(v.silenced&&v.silenced.k==='p'&&C['p'+v.silenced.idx]){const c=C['p'+v.silenced.idx];c.glow=1;c.gcol=0xff3b4e}
  startTimer()}
 /* 내용이 바뀔 때만 다시 그림(누르는 중인 버튼이 사라지지 않게) */
@@ -799,12 +814,12 @@ function updExt(left){const b=$('#extbtn');if(!b)return;const cd=Math.ceil((EXTC
  else if(cd>0)t=`⏱ +2분 연장 (${cd}초 뒤 가능)`;
  else{t='⏱ +2분 연장 요청';dis=false}
  if(b.textContent!==t)b.textContent=t;b.disabled=dis}
-function chatSeen(){if(chatHidden())return;UNREAD=0;updUnread();const cl=$('#chatlog');if(cl)cl.scrollTop=cl.scrollHeight}
+function chatSeen(){if(chatHidden())return;if(CHCH==='all')UNREAD=0;else DMUN[CHCH]=0;updUnread();drawChat();const cl=$('#chatlog');if(cl)cl.scrollTop=cl.scrollHeight}
 function foldL(f){LFOLD=f;const e=$('#lp');if(!e)return;e.classList.toggle('fold',f);const sb=e.querySelector('.sb')||e;sb.scrollTop=0;if(f&&DAYPH){const i=$('#cin');if(i)i.blur()}chatSeen()}
 function foldR(f){RFOLD=f;const e=$('#rp');if(!e)return;e.classList.toggle('fold',f);if(f){const i=$('#cin');if(i)i.blur()}chatSeen()}
 function setTab(t){LTAB=t;document.querySelectorAll('#lp .tab').forEach(b=>b.classList.toggle('on',+b.dataset.t===t));document.querySelectorAll('#lp .tb').forEach(b=>b.style.display=+b.dataset.t===t?'':'none');const sb=$('#lp .sb');if(sb)sb.scrollTop=0;chatSeen()}
-function updUnread(){document.querySelectorAll('.unr').forEach(e=>e.textContent=UNREAD?(UNREAD>9?'9+':String(UNREAD)):'')}
-function sendChat(){const e=$('#cin');if(!e)return;const t=e.value.trim();if(!t)return;send({t:'chat',text:t});e.value='';e.focus()}
+function updUnread(){const n=UNREAD+Object.keys(DMUN).reduce((a,k)=>a+(DMUN[k]||0),0);document.querySelectorAll('.unr').forEach(e=>e.textContent=n?(n>9?'9+':String(n)):'')}
+function sendChat(){const e=$('#cin');if(!e)return;const t=e.value.trim();if(!t)return;send(CHCH==='all'?{t:'chat',text:t}:{t:'dm',to:CHCH,text:t});e.value='';e.focus()}
 /* 10초 남았을 때 화면 가득 큰 '10초' */
 function big10(){buzz([200,100,200]);if(!SET.big10)return;closeB10();const d=document.createElement('div');d.id='big10';d.textContent='10초';document.body.appendChild(d);sfx.bell();setTimeout(()=>d.remove(),2600)}
 function startTimer(){clearTimer();TM=setInterval(drawTimer,250);drawTimer()}
@@ -843,13 +858,16 @@ function renderVote(v){env(1);VEND=(v._at||Date.now())+Math.max(0,v.tleft);VMODE
 function submitProphecy(){const v=V,guess={};v.names.forEach((n,j)=>{if(j!==v.me)guess[j]=$('#pr'+j).value});XSTEP='';sfx.bell();send({t:'extra',x:'prophecy',guess})}
 
 /* ---- 결과 ---- */
-function renderResult(v){const key=`r|${v.gid}`;if(key===LASTKEY)return;LASTKEY=key;buzz([100,60,100]);const tk=++RT,res=v.res,N=v.N;back();clearFx();env(1);hud('📊 최종 투표 결과');
+function renderResult(v){const key=`r|${v.gid}`;if(key===LASTKEY)return;LASTKEY=key;buzz([100,60,100]);++RT;DETAILGID=0;back();clearFx();env(1);resultPanel(v,true)}
+let DETAILGID=0;
+/* 최종 투표 결과 패널 (상세 화면에서 ◀ 로 다시 돌아올 때는 효과 없이 패널만) */
+function resultPanel(v,fx){const res=v.res,N=v.N;hud('📊 최종 투표 결과');
  const mx=Math.max(1,...Object.values(res.cnt)),iWon=res.winners.includes(v.me),civLoss=/패배 \(마피아 없음\)/.test(res.banner);
  P(`<h2>최종 투표 결과</h2>${v.names.map((n,i)=>{const c=res.cnt['p'+i]||0;return`<div class=bar><span>${esc(n)}</span><i style="width:${c/mx*60}%;min-width:${c?6:0}px"></i><b>${c}표</b></div>`}).join('')}${res.cnt.none?`<div class=bar><span>처형 안 함</span><i style="width:${res.cnt.none/mx*60}%;min-width:6px;background:linear-gradient(90deg,#667,#aab)"></i><b>${res.cnt.none}표</b></div>`:''}
   <p style="margin-top:10px">처형 대상: <b>${res.ex==='none'?'아무도 처형되지 않음':esc(v.names[+res.ex.slice(1)])}</b></p>
   ${civLoss?`<div class="banner lose"><span>${colBanner('시민 팀 패배')}</span></div>`:`<div class="banner${iWon?'':' lose'}">👑 최 종 승 리 👑<br><span>${colBanner(res.banner.replace(/\s*(단독|공동)?\s*승리$/,''))}</span></div>`}
   <button class="btn" onclick="showDetail()">상세 직업 확인 ▶</button>`);
- if(iWon){confetti(0xffd36a);confetti(0xff6b81);confetti(0x7fb6ff);fireworks();sfx.win()}}
+ if(fx&&iWon){confetti(0xffd36a);confetti(0xff6b81);confetti(0x7fb6ff);fireworks();sfx.win()}}
 /* 내가 이겼을 때 화면 폭죽 */
 function fireworks(){const cv=document.createElement('canvas');cv.id='fw';const dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;document.body.appendChild(cv);
  const x=cv.getContext('2d'),ps=[],cols=['#ffd36a','#ff6b81','#7fb6ff','#7be39a','#ffffff','#c49bff'],t0=performance.now();let last=t0,shots=0;x.scale(dpr,dpr);
@@ -857,17 +875,26 @@ function fireworks(){const cv=document.createElement('canvas');cv.id='fw';const 
  (function f(now){const dt=Math.min(.05,(now-last)/1000),el=now-t0;last=now;if(el<3200&&shots<=el/320)boom();x.clearRect(0,0,innerWidth,innerHeight);x.globalCompositeOperation='lighter';
   for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.x+=p.vx*dt*60;p.y+=p.vy*dt*60;p.vy+=.07*dt*60;p.vx*=.985;p.l-=dt*.7;if(p.l<=0){ps.splice(i,1);continue}x.globalAlpha=p.l;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.8,0,6.283);x.fill()}
   if(el<5600&&cv.isConnected)requestAnimationFrame(f);else cv.remove()})(t0)}
-function showDetail(){const v=V;if(!v||v.phase!=='result')return;const tk=++RT,res=v.res,N=v.N;hud('🃏 카드 공개');P('');closeNote();dropExtras();NOTES={};labelNotes();
+function showDetail(){const v=V;if(!v||v.phase!=='result')return;if(DETAILGID===v.gid){++RT;finalPanel(v);return}const tk=++RT,res=v.res,N=v.N;hud('🃏 카드 공개');P('');closeNote();dropExtras();NOTES={};labelNotes();
  const ids=[...Array.from({length:N},(_,i)=>'p'+i),...Array.from({length:v.F},(_,j)=>'f'+j)];
  ids.forEach((id,k)=>setTimeout(()=>{if(tk!==RT||!C[id])return;const c=C[id];c.setFace(v.final[id]);c.up=true;sfx.flip();const el=$('#lb-'+id);if(el&&id[0]==='p')el.innerHTML=esc(v.names[+id.slice(1)])+(+id.slice(1)===v.me?' (나)':'')+' · '+rcol(v.final[id]);
   if(id[0]==='p'){const i=+id.slice(1);if(i===(res.ex==='none'?-1:+res.ex.slice(1))){c.glow=1;c.gcol=0xff3b4e}else if(res.winners.includes(i)){c.glow=1;c.gcol=0xffd36a}}},200+k*300));
- setTimeout(()=>{if(tk!==RT)return;finalPanel(v)},200+ids.length*300+600)}
-function finalPanel(v){const res=v.res,ex=res.ex==='none'?-1:+res.ex.slice(1);hud('🏁 상세 결과');
- P(`<h2 style="text-align:center">상세 역할 및 게임 정산표</h2><p style="text-align:center" class=sub>${colBanner(res.banner)}</p>
+ setTimeout(()=>{if(tk!==RT)return;DETAILGID=v.gid;finalPanel(v)},200+ids.length*300+600)}
+function finalPanel(v){const res=v.res,ex=res.ex==='none'?-1:+res.ex.slice(1);hud('🏁 상세 결과');const rb=$('#reopen');if(rb)rb.remove();
+ const nm=t=>t==='none'||t==null?'처형 안 함':esc(v.names[+String(t).slice(1)]||'?'),rec=v.rec||[],pct=r=>(r.w+r.l)?Math.round(r.w/(r.w+r.l)*100):0,games=rec.length?rec[0].w+rec[0].l:0;
+ P(`<div class=two style="margin:0 0 6px"><button class="btn ghost" style="margin:0" onclick="backToResult()">◀ 투표 결과</button><button class="btn ghost" style="margin:0" onclick="closeDetail()">✕ 닫고 테이블 보기</button></div>
+ <h2 style="text-align:center;margin-top:8px">상세 역할 및 게임 정산표</h2><p style="text-align:center" class=sub>${colBanner(res.banner)}</p>
  <h3>처음 배분된 직업 → 최종 직업</h3>${Array.from({length:v.N},(_,i)=>{const a=v.init['p'+i],b=v.final['p'+i],w=res.winners.includes(i),mk=v.mask['p'+i];return`<div class="res ${w?'w':''}"><span><b>${esc(v.names[i])}</b>${i===v.me?' (나)':''} ${i===ex?'💀':''}</span><span>${rcol(a)}${mk?` <em>(겉보기엔 ${rspan(mk)}로 위장됨)</em>`:''}${a===b?'':` → ${rcol(b)}`} ${w?'🏆':''}</span></div>`}).join('')}
  ${Array.from({length:v.F},(_,j)=>{const a=v.init['f'+j],b=v.final['f'+j];const mk=v.mask['f'+j];return`<div class=res><span>바닥 ${j+1}</span><span>${rcol(a)}${mk?` <em>(${rspan(mk)}로 위장)</em>`:''}${a===b?'':` → ${rcol(b)}`}</span></div>`}).join('')}
  ${v.silenced?`<p class=sub style="margin-top:8px">밤사이 검열관의 타깃: <b>${v.silenced[0]==='p'?esc(v.names[+v.silenced.slice(1)]):'바닥 카드 '+(+v.silenced.slice(1)+1)}</b></p>`:''}
+ <h3>🗳 누가 누구를 찍었나</h3>${Array.from({length:v.N},(_,i)=>{const t=(v.votes||[])[i],hit=t&&t!=='none'&&+t.slice(1)===ex;return`<div class=res><span><b>${esc(v.names[i])}</b>${i===v.me?' (나)':''}</span><span>→ <b${hit?' style="color:#ff6b7a"':''}>${nm(t)}</b>${hit?' 💀':''}</span></div>`}).join('')}
+ ${v.stalkTarget?`<div class=res><span>🕵 스토커가 지목한 사람</span><span><b>${nm(v.stalkTarget)}</b></span></div>`:''}
+ <h3>📊 이 방 누적 전적 (${games}판째)</h3>${rec.map((r,i)=>`<div class=res><span><b>${esc(v.names[i])}</b>${i===v.me?' (나)':''}</span><span>${r.w}승 ${r.l}패 · 승률 <b>${pct(r)}%</b></span></div>`).join('')}
  <div class=two><button class="btn ghost" onclick="leave()">나가기</button>${v.isHost?`<button class="btn" onclick="send({t:'restart'})">다시 하기</button>`:'<button class="btn" disabled>방장 대기 중</button>'}</div>`)}
+/* 정산표 → 투표 결과로 돌아가기 / 패널 닫고 테이블 카드 보기 */
+function backToResult(){const v=V;if(!v||v.phase!=='result')return;++RT;const rb=$('#reopen');if(rb)rb.remove();resultPanel(v,false)}
+function closeDetail(){const v=V;if(!v||v.phase!=='result')return;++RT;sfx.tap();P('');hud('🃏 최종 카드');
+ if(!$('#reopen'))document.body.insertAdjacentHTML('beforeend',`<button id="reopen" class="btn" onclick="finalPanel(V)">📋 정산표 열기</button>`)}
 
 /* 선택 UI */
 let PK=null;
@@ -915,7 +942,7 @@ applySet();
 /* ================= 시작 ================= */
 function boot(){onResize();CAM.cur={...CAM.tgt};menu();requestAnimationFrame(loop)}
 Promise.race([Promise.all([document.fonts.load('48px "Black Han Sans"','한밤중'),document.fonts.load('bold 20px "Noto Sans KR"','한밤중')]),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(boot);
-window.__dbg={get HS(){return HS},set HS(x){HS=x},get V(){return V},get G(){return G},send,hostHandle,createRoom,joinRoom,menu,judgeCore,policePair,mediumPair,detChoices,actSpec,resolveAct,startGameH,stepVote,startVote,newHost,viewFor,autoDeck,deckOk};
+window.__dbg={get HS(){return HS},set HS(x){HS=x},get V(){return V},get G(){return G},send,hostHandle,createRoom,joinRoom,menu,judgeCore,policePair,mediumPair,detChoices,actSpec,resolveAct,startGameH,stepVote,startVote,finishVote,newHost,viewFor,autoDeck,deckOk};
 </script>
 </body>
 </html>

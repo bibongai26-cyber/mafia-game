@@ -23,6 +23,8 @@ css=""".in{padding:12px;border-radius:12px;border:1px solid rgba(232,196,106,.35
 .codebox b{font:400 35px 'Black Han Sans',sans-serif;letter-spacing:6px;color:#fff3cf}
 .note{padding:8px 10px;margin:6px 0;border-radius:10px;background:rgba(255,80,100,.12);border:1px solid rgba(255,107,129,.5);font-size:14px;line-height:1.55}
 #chatlog{max-height:110px;overflow-y:auto;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.28);font-size:14px;touch-action:pan-y}
+#reopen{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;margin:0;padding:12px 22px;z-index:6}
+.chrow{display:flex;gap:6px;overflow-x:auto;margin:0 0 6px;padding-bottom:2px;touch-action:pan-x}.chb{flex:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;border-radius:99px;padding:5px 11px;font-size:13px;font-weight:700}.chb.on{background:var(--gold);color:#241a05;border-color:var(--gold)}.chb.dmb.on{background:#b9a2ff;border-color:#b9a2ff}.cb{display:inline-block;min-width:16px;margin-left:4px;padding:0 4px;border-radius:99px;background:#ff3b4e;color:#fff;font-size:11px;line-height:16px;text-align:center}.cm.dm b{color:#c8b6ff}
 .cm{margin:2px 0;word-break:break-all}.cm b{color:var(--gold);margin-right:4px}
 .banner{text-align:center;margin:10px 0 4px;padding:12px 8px;border-radius:14px;border:1px solid var(--gold);background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));font:400 17px 'Black Han Sans',sans-serif;letter-spacing:1px}
 .banner>span{display:block;margin-top:6px;font-size:23px}.banner>span span{display:inline}
